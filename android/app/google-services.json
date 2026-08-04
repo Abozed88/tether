@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "914968376513",
+    "project_id": "fire-course-2da42",
+    "storage_bucket": "fire-course-2da42.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:914968376513:android:dbc43688072f4b94049040",
+        "android_client_info": {
+          "package_name": "com.example.fire_course"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "914968376513-hsio7ep80ohhcovl4sjf3auv0s53q2e5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.fire_course",
+            "certificate_hash": "ddae2fff4546368ea2dcab13344e34e7908879dc"
+          }
+        },
+        {
+          "client_id": "914968376513-08g86h3adeurg8a5gcjhg59rfhik2in1.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDPe_wvBKHRcR7E8ysu7zx3CyVfxzHEylQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "914968376513-08g86h3adeurg8a5gcjhg59rfhik2in1.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
