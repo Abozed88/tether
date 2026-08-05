@@ -31,6 +31,8 @@ class _AuthViewState extends State<AuthView> {
     final password = _passwordController.text.trim();
     if(!isValidEmail(email)){
       _errortext = "Email must look like '***********@DOMAIN.TOPLEVELDOMAIN'";
+    }else{
+      _errortext = null;
     }
     final isValid = isValidEmail(email) && password.length >= 6;
     if (isValid != _isValid) {
@@ -267,6 +269,7 @@ class _AuthViewState extends State<AuthView> {
         controller: controller,
         obscureText: obscureText,
         keyboardType: keyboardType,
+        cursorColor: ColorTheme.primaryDark,
         style: const TextStyle(fontSize: 18, color: ColorTheme.primaryDark),
         decoration: InputDecoration(
           hintText: hint,

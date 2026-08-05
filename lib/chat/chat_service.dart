@@ -28,6 +28,29 @@ class ChatService {
       'lastMessageAt': FieldValue.serverTimestamp(),
       'participants': chatId.split('_'),
     }, SetOptions(merge: true));
+
+    // Trigger notification logic (usually handled by Cloud Functions, 
+    // but we'll fetch recipient token here to show linking)
+    _notifyRecipient(chatId, message);
+  }
+
+  /// Placeholder for notification logic
+  Future<void> _notifyRecipient(String chatId, ChatMessage message) async {
+    final participants = chatId.split('_');
+    final recipientUid = participants.firstWhere((id) => id != message.user.id);
+    
+    try {
+      final recipientDoc = await _firestore.collection('users').doc(recipientUid).get();
+      final fcmToken = recipientDoc.data()?['fcmToken'] as String?;
+      
+      if (fcmToken != null) {
+        // In a real app, you would send this token to your backend/Cloud Function
+        // to trigger a real FCM notification.
+        print("Recipient FCM Token found: $fcmToken. Triggering notification...");
+      }
+    } catch (e) {
+      print("Error fetching recipient token: $e");
+    }
   }
 
   /// Listen for messages in a chat

@@ -62,6 +62,7 @@ class _FindChatViewState extends State<FindChatView> {
               child: TextField(
                 controller: _searchController,
                 autofocus: true,
+                cursorColor: ColorTheme.primaryDark,
                 style: const TextStyle(color: ColorTheme.primaryDark, fontSize: 18),
                 decoration: InputDecoration(
                   hintText: 'Search by username...',

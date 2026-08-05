@@ -1,5 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fire_course/notifications/notification_service.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,6 +18,14 @@ class AuthService {
   Map<String, dynamic>? get currentUserProfile => _profile;
 
   static const String _kProfileCompleteKey = 'is_profile_complete';
+
+  /// Sync FCM token for the current user
+  Future<void> syncFCMToken() async {
+    final token = await FirebaseMessaging.instance.getToken();
+    if (token != null) {
+      await NotificationService.updateTokenInFirestore(token);
+    }
+  }
 
   /// Save profile completion state locally
   Future<void> setProfileComplete(bool complete) async {
@@ -34,12 +44,16 @@ class AuthService {
       UserCredential cred = await _auth.signInWithEmailAndPassword(email: email, password: password);
       if (cred.user != null) {
         await getUserProfile(cred.user!.uid);
+        await syncFCMToken();
       }
       return cred.user;
     } on FirebaseAuthException catch (e) {
       if (e.code == 'user-not-found' || e.code == 'invalid-credential') {
         try {
           UserCredential newCred = await _auth.createUserWithEmailAndPassword(email: email, password: password);
+          if (newCred.user != null) {
+            await syncFCMToken();
+          }
           return newCred.user;
         } on FirebaseAuthException catch (signUpError) {
           if (signUpError.code == 'email-already-in-use') {
@@ -67,6 +81,7 @@ class AuthService {
       final user = userCredential.user;
       if (user != null) {
         _profile = await getUserProfile(user.uid);
+        await syncFCMToken();
       }
       return user;
     } catch (e) {

@@ -583,6 +583,7 @@ class _ProfileSetupState extends State<ProfileSetup> {
         enabled: enabled,
         keyboardType: keyboardType,
         validator: validator,
+        cursorColor: ColorTheme.primaryDark,
         style: const TextStyle(fontSize: 16, color: ColorTheme.primaryDark),
         decoration: InputDecoration(
           hintText: hint,
