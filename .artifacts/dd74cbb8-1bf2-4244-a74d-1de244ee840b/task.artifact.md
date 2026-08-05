@@ -1,4 +1,0 @@
-- [x] Update `AuthService` with `updateUserProfile` and `isUsernameTaken` improvement
-- [x] Implement inline editing in `ProfilePageView`
-- [x] Implement avatar selection/editing in `ProfilePageView`
-- [x] Verify profile updates in Firestore

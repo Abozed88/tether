@@ -171,4 +171,75 @@ class AuthService {
     await setProfileComplete(false);
     await _auth.signOut();
   }
+
+  /// Add a contact for the current user
+  Future<void> addContact(String contactUid) async {
+    final user = currentUser;
+    if (user == null) throw 'User not authenticated';
+    if (user.uid == contactUid) throw 'You cannot add yourself as a contact';
+
+    try {
+      await _firestore
+          .collection('users')
+          .doc(user.uid)
+          .collection('contacts')
+          .doc(contactUid)
+          .set({
+        'addedAt': FieldValue.serverTimestamp(),
+        'uid': contactUid,
+      });
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// Check if a user is already a contact
+  Future<bool> isContact(String contactUid) async {
+    final user = currentUser;
+    if (user == null) return false;
+
+    try {
+      final doc = await _firestore
+          .collection('users')
+          .doc(user.uid)
+          .collection('contacts')
+          .doc(contactUid)
+          .get();
+      return doc.exists;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /// Get contacts for the current user
+  Stream<List<Map<String, dynamic>>> getContacts() {
+    final user = currentUser;
+    if (user == null) return Stream.value([]);
+
+    return _firestore
+        .collection('users')
+        .doc(user.uid)
+        .collection('contacts')
+        .snapshots()
+        .asyncMap((snapshot) async {
+      final List<Map<String, dynamic>> contacts = [];
+      for (var doc in snapshot.docs) {
+        final contactUid = doc.id;
+        final profileDoc = await _firestore.collection('users').doc(contactUid).get();
+        if (profileDoc.exists) {
+          final data = profileDoc.data();
+          if (data != null) {
+            contacts.add(data);
+          }
+        }
+      }
+      // Sort contacts alphabetically by displayName
+      contacts.sort((a, b) {
+        final nameA = (a['displayName'] ?? '').toString().toLowerCase();
+        final nameB = (b['displayName'] ?? '').toString().toLowerCase();
+        return nameA.compareTo(nameB);
+      });
+      return contacts;
+    });
+  }
 }

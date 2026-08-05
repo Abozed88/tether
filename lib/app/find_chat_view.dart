@@ -1,4 +1,5 @@
 import 'package:fire_course/auth/auth_service.dart';
+import 'package:fire_course/chat/chat_view.dart';
 import 'package:fire_course/theme/theme.dart';
 import 'package:flutter/material.dart';
 
@@ -187,7 +188,7 @@ class _FindChatViewState extends State<FindChatView> {
                 Text(
                   '@$username',
                   style: TextStyle(
-                    color: ColorTheme.textSecondary.withOpacity(0.7),
+                    color: ColorTheme.textSecondary.withValues(alpha: 0.7),
                     fontSize: 14,
                   ),
                 ),
@@ -202,10 +203,41 @@ class _FindChatViewState extends State<FindChatView> {
             child: IconButton(
               icon: const Icon(Icons.chat_bubble_outline, color: Colors.white, size: 20),
               onPressed: () {
-                // Future: Navigate to Chat
+                Navigator.of(context).push(MaterialPageRoute(builder: (context) => ChatView(currentChat: user)));
               },
             ),
           ),
+          if (user['uid'] != AuthService.instance.currentUser?.uid) ...[
+            const SizedBox(width: 8),
+            Container(
+              decoration: BoxDecoration(
+                color: ColorTheme.primaryDark,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: IconButton(
+                icon: const Icon(Icons.add_outlined, color: Colors.white, size: 20),
+                onPressed: () async {
+                  try {
+                    await AuthService.instance.addContact(user['uid']);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('${user['displayName'] ?? 'User'} added to contacts'),
+                          backgroundColor: ColorTheme.primaryDark,
+                        ),
+                      );
+                    }
+                  } catch (e) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Error: $e')),
+                      );
+                    }
+                  }
+                },
+              ),
+            ),
+          ],
         ],
       ),
     );

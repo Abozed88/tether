@@ -122,7 +122,7 @@ class _AuthViewState extends State<AuthView> {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Image.asset("assets/tether_icon_container.png"),
+                  child: Image.asset("assets/tether_icon_rounded.png"),
                 ),
                 const SizedBox(height: 32),
                 const Text(
