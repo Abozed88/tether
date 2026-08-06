@@ -25,7 +25,11 @@ void main() async {
     
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
     
-    await NotificationService.initialize();
+    await NotificationService.initialize((payload) {
+      if (payload != null) {
+        _handleManualNavigation(payload);
+      }
+    });
     
     _setupNotificationListeners();
 
@@ -69,17 +73,21 @@ void _setupNotificationListeners() {
 Future<void> _handleNotificationClick(RemoteMessage message) async {
   final senderId = message.data['senderId'];
   if (senderId != null) {
-    // Wait for auth to be ready if needed, but usually we just check if logged in
-    final currentUser = AuthService.instance.currentUser;
-    if (currentUser != null) {
-      final profile = await AuthService.instance.getUserProfile(senderId);
-      if (profile != null) {
-        navigatorKey.currentState?.push(
-          MaterialPageRoute(
-            builder: (context) => ChatView(currentChat: profile),
-          ),
-        );
-      }
+    _handleManualNavigation(senderId);
+  }
+}
+
+Future<void> _handleManualNavigation(String senderId) async {
+  // Wait for auth to be ready if needed, but usually we just check if logged in
+  final currentUser = AuthService.instance.currentUser;
+  if (currentUser != null) {
+    final profile = await AuthService.instance.getUserProfile(senderId);
+    if (profile != null) {
+      navigatorKey.currentState?.push(
+        MaterialPageRoute(
+          builder: (context) => ChatView(currentChat: profile),
+        ),
+      );
     }
   }
 }
@@ -128,10 +136,13 @@ class _InitialWrapperState extends State<InitialWrapper> {
         final isProfileComplete = snapshot.data ?? false;
 
         if (user == null) {
+          NotificationService.stopListener();
           return const AuthView();
         } else if (!isProfileComplete) {
+          NotificationService.stopListener();
           return const ProfileSetup();
         } else {
+          NotificationService.startForegroundListener();
           return const HomePage();
         }
       },

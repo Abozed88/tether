@@ -29,27 +29,58 @@ class ChatService {
       'participants': chatId.split('_'),
     }, SetOptions(merge: true));
 
-    // Trigger notification logic (usually handled by Cloud Functions, 
-    // but we'll fetch recipient token here to show linking)
-    _notifyRecipient(chatId, message);
+    // Trigger notification logic (Spark Plan workaround: write metadata to Firestore)
+    _writeNotificationMetadata(chatId, message);
   }
 
-  /// Placeholder for notification logic
-  Future<void> _notifyRecipient(String chatId, ChatMessage message) async {
+  /// Update typing status in a chat
+  Future<void> setTypingStatus(String chatId, String uid, bool isTyping) async {
+    try {
+      await _firestore.collection('chats').doc(chatId).set({
+        'typing': {
+          uid: isTyping,
+        }
+      }, SetOptions(merge: true));
+    } catch (e) {
+      print("Error setting typing status: $e");
+    }
+  }
+
+  /// Listen for chat metadata (like typing status)
+  Stream<Map<String, dynamic>> getChatMetadata(String chatId) {
+    return _firestore
+        .collection('chats')
+        .doc(chatId)
+        .snapshots()
+        .map((snapshot) => snapshot.data() ?? {});
+  }
+
+  /// Listen for user presence status
+  Stream<Map<String, dynamic>> getUserPresence(String uid) {
+    return _firestore
+        .collection('users')
+        .doc(uid)
+        .snapshots()
+        .map((snapshot) => snapshot.data() ?? {});
+  }
+
+  /// Writes notification metadata to the recipient's personal collection
+  Future<void> _writeNotificationMetadata(String chatId, ChatMessage message) async {
     final participants = chatId.split('_');
     final recipientUid = participants.firstWhere((id) => id != message.user.id);
     
     try {
-      final recipientDoc = await _firestore.collection('users').doc(recipientUid).get();
-      final fcmToken = recipientDoc.data()?['fcmToken'] as String?;
-      
-      if (fcmToken != null) {
-        // In a real app, you would send this token to your backend/Cloud Function
-        // to trigger a real FCM notification.
-        print("Recipient FCM Token found: $fcmToken. Triggering notification...");
-      }
+      await _firestore
+          .collection('users')
+          .doc(recipientUid)
+          .collection('notifications')
+          .add({
+        'senderId': message.user.id,
+        'chatId': chatId,
+        'timestamp': FieldValue.serverTimestamp(),
+      });
     } catch (e) {
-      print("Error fetching recipient token: $e");
+      print("Error writing notification metadata: $e");
     }
   }
 

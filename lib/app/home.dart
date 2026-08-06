@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fire_course/auth/auth_service.dart';
 import 'package:fire_course/auth/login.dart';
 import 'package:fire_course/app/contacts_page_view.dart';
@@ -14,11 +15,78 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
+  Map<String, dynamic>? _profile;
+  bool _isLoading =false;
   int _currentIndex = 1;
   final PageController _pageController = PageController(initialPage: 1);
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  final List<String> _languages = ['English','Chinese','Hindi','Spanish','Arabic','French','Portuguese','German','Japanese','Turkish'];
+  String _selectedLanguage = 'English';
 
+  Future<void> _loadLang() async {
+    final user = AuthService.instance.currentUser;
+    if (user != null) {
+      final profile = await AuthService.instance.getUserProfile(user.uid);
+      if (mounted) {
+        setState(() {
+          _profile = profile;
+          _selectedLanguage = _profile?['native_language'] ?? 'English';
+        });
+      }
+      // Set online status when app starts
+      AuthService.instance.updatePresence(true);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      AuthService.instance.updatePresence(true);
+    } else {
+      AuthService.instance.updatePresence(false);
+    }
+  }
+  Future<void> _saveLang() async {
+    final user = AuthService.instance.currentUser;
+    if (user == null) return;
+
+    setState(() => _isLoading = true);
+    try {
+      await AuthService.instance.updateUserProfile(user.uid, {
+        'native_language': _selectedLanguage,
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Language updated successfully'),
+            backgroundColor: ColorTheme.primaryDark,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e is Exception
+                ? e.toString().replaceFirst('Exception: ', '')
+                : 'Failed to update language'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+  
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _loadLang();
+  }
+  
   final List<Widget> _pages = [
     const ContactsPageView(),
     const RecentsPageView(),
@@ -41,6 +109,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pageController.dispose();
     super.dispose();
   }
@@ -78,6 +147,8 @@ class _HomePageState extends State<HomePage> {
             ),
             const Spacer(),
             const Divider(),
+
+            _buildLanguageDropdown(),
             ListTile(
               leading: const Icon(Icons.logout, color: ColorTheme.primaryDark),
               title: const Text(
@@ -175,6 +246,54 @@ class _HomePageState extends State<HomePage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildLanguageDropdown() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: ColorTheme.inputBorder.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: _selectedLanguage,
+                isExpanded: true,
+                icon: const Icon(Icons.language_outlined, color: ColorTheme.primaryDark),
+                dropdownColor: Colors.white,
+                style: const TextStyle(fontSize: 16, color: ColorTheme.primaryDark),
+                onChanged: _isLoading ? null : (String? newValue) {
+                  if (newValue != null) {
+                    setState(() => _selectedLanguage = newValue);
+                    _saveLang();
+                  }
+                },
+                items: _languages.map<DropdownMenuItem<String>>((String value) {
+                  return DropdownMenuItem<String>(
+                    value: value,
+                    child: Text(value),
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
+          if (_isLoading)
+            const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: ColorTheme.primaryDark,
+              ),
+            ),
+        ],
       ),
     );
   }

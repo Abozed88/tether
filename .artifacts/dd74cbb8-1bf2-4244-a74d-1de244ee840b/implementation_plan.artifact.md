@@ -1,50 +1,43 @@
-# Implementation Plan: Link Notifications with Chat Service
+# Implementation Plan: Real-time Chat Translation with Gemini
 
-This plan outlines how to integrate Firebase Cloud Messaging (FCM) into the chat workflow, ensuring users are notified of new messages.
+Implement an integrated translation system that automatically translates chat messages into the user's native language using Google's Gemini AI.
+
+## User Review Required
+
+> [!NOTE]
+> **Performance & Cost**: Translations are performed on-demand and cached in the app's local state. Switching the toggle will trigger translations for all visible messages. Incoming messages will be translated automatically when the feature is active.
 
 ## Proposed Changes
 
-### [Component] Notification Service
+### [Component] Chat UI (Translation Logic)
 
-#### [MODIFY] [notification_service.dart](file:///C:/Users/Grandiose/Documents/flutter_projs/tether/lib/notifications/notification_service.dart)
-*   **`updateTokenInFirestore()`**:
-    *   Retrieve the current FCM device token.
-    *   Save it to the `users` document in Firestore for the current authenticated user.
-*   **`setupTokenListeners()`**:
-    *   Listen for token refreshes and update Firestore accordingly.
-*   **`sendChatNotification(String recipientUid, String title, String body)`**:
-    *   Fetch the recipient's FCM token from their user document.
-    *   (Option 1 - Backend Required): Document that this should trigger a Cloud Function.
-    *   (Option 2 - Client Side): Implement a placeholder or a helper to prepare the notification payload.
-    *   *Decision*: I will implement the token management and a helper that prepares the payload. Actual delivery usually requires a backend, but I'll ensure the app is ready for it.
-
-### [Component] Authentication Service
-
-#### [MODIFY] [auth_service.dart](file:///C:/Users/Grandiose/Documents/flutter_projs/tether/lib/auth/auth_service.dart)
-*   Trigger `NotificationService.updateTokenInFirestore()` after a successful sign-in and profile verification.
-
-### [Component] Chat Service
-
-#### [MODIFY] [chat_service.dart](file:///C:/Users/Grandiose/Documents/flutter_projs/tether/lib/chat/chat_service.dart)
-*   Update `sendMessage` to include notification logic.
-*   It should fetch the recipient's information and pass it to the notification service.
-
-### [Component] Main Entry Point
-
-#### [MODIFY] [main.dart](file:///C:/Users/Grandiose/Documents/flutter_projs/tether/lib/main.dart)
-*   Refine `_setupNotificationListeners` to handle app navigation when a notification is clicked.
-*   Ensure the user's token is updated upon app startup if they are already logged in.
+#### [MODIFY] [chat_view.dart](file:///C:/Users/Grandiose/Documents/flutter_projs/tether/lib/chat/chat_view.dart)
+*   **State Management**:
+    *   Add `GeminiService _geminiService = GeminiService()`.
+    *   Add `Map<String, String> _translations = {}` to cache results (Key: Message Timestamp + Text).
+    *   Add `String _userLanguage = 'English'`.
+*   **Translation Engine**:
+    *   `_handleTranslation(ChatMessage message)`: Asynchronous function that fetches translation if not already in cache.
+    *   `_translateBatch(List<ChatMessage> messages)`: Triggers translation for multiple messages (e.g., when the feature is first turned on).
+*   **UI Updates**:
+    *   **Translate Button**: Update the `IconButton` in the input bar to toggle `_enableTranslate`. When turned on, it will immediately process all messages in the current snapshot.
+    *   **Message Builder**: Modify `messageTextBuilder` to check if translation is enabled and if a translation exists in the cache. If so, render a secondary "translation bubble" inside or directly under the message text.
+    *   **Auto-Translate**: In the `StreamBuilder` logic, detect new messages and trigger translation automatically if the toggle is active.
 
 ## Verification Plan
 
-### Automated Tests
-- N/A (Mostly cloud integration)
-
 ### Manual Verification
-1.  **Token Persistence**:
-    *   Log in and verify that an `fcmToken` field appears in the user's Firestore document.
-2.  **Foreground Notifications**:
-    *   Use the Firebase Console to send a test message to the device token while the app is open.
-    *   Verify the local notification appears.
-3.  **Background Notifications**:
-    *   Send a test message while the app is in the background and verify it appears.
+1.  **Enable Translation**:
+    *   Tap the "Translate" button.
+    *   Verify that all existing messages show a translation in your native language (e.g., Arabic or Spanish) after a brief loading period.
+2.  **Real-time Incoming**:
+    *   With translation ON, receive a message from another user.
+    *   Verify the translation appears automatically under the original text.
+3.  **Scroll Up**:
+    *   Scroll to older messages.
+    *   Verify that as they load into the list, they are also translated.
+4.  **Disable Toggle**:
+    *   Tap the button again.
+    *   Verify the translation bubbles disappear instantly.
+5.  **Language Check**:
+    *   Change your native language in the Drawer/Drawer and verify the chat translates to the new target language.

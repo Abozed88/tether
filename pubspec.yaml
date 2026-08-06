@@ -50,6 +50,7 @@ dependencies:
   flutter_native_splash: ^2.4.8
   dash_chat_3: ^1.0.1
   flutter_local_notifications: ^22.2.0
+  emoji_picker_flutter: ^4.5.3
 
 dev_dependencies:
   flutter_test:

@@ -22,7 +22,20 @@ class _ProfileSetupState extends State<ProfileSetup> {
   DateTime? _selectedDate;
   bool _isLoading = false;
   String? _selectedAvatar;
+  String _selectedLanguage = 'English';
 
+  final List<String> _languages = [
+    'English',
+    'Chinese',
+    'Hindi',
+    'Spanish',
+    'Arabic',
+    'French',
+    'Portuguese',
+    'German',
+    'Japanese',
+    'Turkish'
+  ];
 
   Timer? _debounceTimer;
   bool _isUsernameChecking = false;
@@ -49,6 +62,7 @@ class _ProfileSetupState extends State<ProfileSetup> {
         _nameController.text = profile['displayName'] ?? '';
         _usernameController.text = profile['username'] ?? '';
         _selectedAvatar = profile['photoUrl'] as String?;
+        _selectedLanguage = profile['native_language'] ?? 'English';
         _isUsernameAvailable = true; // They already own this username
         if (profile['birthday'] != null) {
           _selectedDate = (profile['birthday'] as Timestamp).toDate();
@@ -166,6 +180,7 @@ class _ProfileSetupState extends State<ProfileSetup> {
         'username': username,
         'email': _emailController.text.trim(),
         'birthday': _selectedDate != null ? Timestamp.fromDate(_selectedDate!) : null,
+        'native_language': _selectedLanguage,
         'photoUrl': _selectedAvatar ?? '',
         'createdAt': FieldValue.serverTimestamp(),
       });
@@ -302,6 +317,19 @@ class _ProfileSetupState extends State<ProfileSetup> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    _buildFieldLabel('NATIVE LANGUAGE'),
+                    Text("(will be used for translation)", style: TextStyle(
+                      color: ColorTheme.textSecondary.withValues(alpha: 0.6),
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.5,
+                    ),)
+                  ],
+                ),
+                _buildLanguageDropdown(),
                 const SizedBox(height: 48),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -541,6 +569,37 @@ class _ProfileSetupState extends State<ProfileSetup> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildLanguageDropdown() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: ColorTheme.inputBorder.withValues(alpha: 0.5)),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: _selectedLanguage,
+          isExpanded: true,
+          icon: const Icon(Icons.language_outlined, color: ColorTheme.primaryDark),
+          dropdownColor: Colors.white,
+          style: const TextStyle(fontSize: 16, color: ColorTheme.primaryDark),
+          onChanged: (String? newValue) {
+            if (newValue != null) {
+              setState(() => _selectedLanguage = newValue);
+            }
+          },
+          items: _languages.map<DropdownMenuItem<String>>((String value) {
+            return DropdownMenuItem<String>(
+              value: value,
+              child: Text(value),
+            );
+          }).toList(),
+        ),
+      ),
     );
   }
 

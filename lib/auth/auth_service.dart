@@ -182,9 +182,25 @@ class AuthService {
   }
 
   Future<void> signOut() async {
+    await updatePresence(false);
     _profile = null;
     await setProfileComplete(false);
     await _auth.signOut();
+  }
+
+  /// Update user presence status in Firestore
+  Future<void> updatePresence(bool isOnline) async {
+    final user = currentUser;
+    if (user == null) return;
+
+    try {
+      await _firestore.collection('users').doc(user.uid).update({
+        'isOnline': isOnline,
+        'lastSeen': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      print("Error updating presence: $e");
+    }
   }
 
   /// Add a contact for the current user

@@ -1,0 +1,14 @@
+- [x] Implement Presence Management in `AuthService`
+    - [x] Add `updatePresence` method
+- [x] Implement Presence Tracking in `HomePage`
+    - [x] Add `WidgetsBindingObserver`
+    - [x] Update status on life cycle changes
+- [x] Implement Typing logic in `ChatService`
+    - [x] Add `setTypingStatus` method
+    - [x] Add `getChatMetadata` stream
+    - [x] Add `getUserPresence` stream
+- [x] Update `ChatView`
+    - [x] Implement typing debouncer
+    - [x] Listen to other user's presence and typing status
+    - [x] Update App Bar UI for Online/Offline/Typing states
+- [x] Verification

@@ -1,1 +1,37 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"fire-course-2da42","appId":"1:914968376513:android:dbc43688072f4b94049040","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"fire-course-2da42","configurations":{"android":"1:914968376513:android:dbc43688072f4b94049040","web":"1:914968376513:web:c453644211f353dd049040","windows":"1:914968376513:web:abd5cc307f133523049040"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "fire-course-2da42",
+          "appId": "1:914968376513:android:dbc43688072f4b94049040",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "fire-course-2da42",
+          "configurations": {
+            "android": "1:914968376513:android:dbc43688072f4b94049040",
+            "web": "1:914968376513:web:c453644211f353dd049040",
+            "windows": "1:914968376513:web:abd5cc307f133523049040"
+          }
+        }
+      }
+    }
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "disallowLegacyRuntimeConfig": true,
+      "ignore": [
+        "node_modules",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        "*.local"
+      ]
+    }
+  ]
+}
