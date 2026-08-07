@@ -3,7 +3,7 @@ import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
 import 'package:fire_course/auth/auth_service.dart';
 import 'package:fire_course/chat/chat_service.dart';
 import 'package:fire_course/chat/contact_profile_view.dart';
-import 'package:fire_course/translate/gemini_service.dart';
+import 'package:fire_course/gemini/gemini_service.dart';
 import 'package:flutter/material.dart';
 import 'package:dash_chat_3/dash_chat_3.dart';
 import 'package:intl/intl.dart' as intl;
@@ -42,6 +42,7 @@ class _ChatViewState extends State<ChatView> {
   bool _isOtherUserOnline = false;
   bool _isOtherUserTyping = false;
   Timer? _typingTimer;
+  bool _isAI = false;
 
   void _toggleEmojiPicker() {
     if (_showEmojiPicker) {
@@ -69,10 +70,15 @@ class _ChatViewState extends State<ChatView> {
     );
     _chatId = ChatService.instance.getChatId(_currentUser.id, _otherUser.id);
     _userLanguage = AuthService.instance.currentUserProfile?['native_language'] ?? 'English';
+    _isAI = widget.currentChat['uid'] == 'tether_ai';
     
-    _setupPresenceListener();
-    _setupMetadataListener();
-    _setupTypingListener();
+    if (!_isAI) {
+      _setupPresenceListener();
+      _setupMetadataListener();
+      _setupTypingListener();
+    } else {
+      _isOtherUserOnline = true;
+    }
 
     _focusNode.addListener(() {
       if (_focusNode.hasFocus && _showEmojiPicker) {
@@ -121,7 +127,9 @@ class _ChatViewState extends State<ChatView> {
   }
 
   void _setTyping(bool isTyping) {
-    ChatService.instance.setTypingStatus(_chatId, _currentUser.id, isTyping);
+    if (!_isAI) {
+      ChatService.instance.setTypingStatus(_chatId, _currentUser.id, isTyping);
+    }
   }
 
   @override
@@ -129,10 +137,36 @@ class _ChatViewState extends State<ChatView> {
     _presenceSubscription?.cancel();
     _metadataSubscription?.cancel();
     _typingTimer?.cancel();
-    _setTyping(false);
+    if (!_isAI) {
+      _setTyping(false);
+    }
     _controller.dispose();
     _focusNode.dispose();
     super.dispose();
+  }
+
+  Future<void> _handleAIResponse(String userText) async {
+    if (mounted) {
+      setState(() => _isOtherUserTyping = true);
+    }
+    
+    try {
+      final aiResponseText = await _geminiService.TetherAI(userText);
+      
+      final aiMessage = ChatMessage(
+        text: aiResponseText,
+        user: _otherUser,
+        createdAt: DateTime.now(),
+      );
+      
+      await ChatService.instance.sendMessage(_chatId, aiMessage);
+    } catch (e) {
+      print("Error getting AI response: $e");
+    } finally {
+      if (mounted) {
+        setState(() => _isOtherUserTyping = false);
+      }
+    }
   }
 
   Future<void> _translateMessage(ChatMessage message) async {
@@ -203,12 +237,15 @@ class _ChatViewState extends State<ChatView> {
         ),
         centerTitle: true,
         title: InkWell(
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (context) =>
-                  ContactProfileView(contactUser: widget.currentChat),
-            ),
-          ),
+          onTap: (){ 
+            if(!_isAI){
+              Navigator.of(context).push(MaterialPageRoute(
+                builder: (context) =>
+                    ContactProfileView(contactUser: widget.currentChat),
+                )
+              );
+            }
+          },
           child: Container(
             decoration: const BoxDecoration(
               borderRadius: BorderRadius.all(Radius.circular(12)),
@@ -261,7 +298,8 @@ class _ChatViewState extends State<ChatView> {
                         : (_isOtherUserOnline ? const Color(0xFFE8F0E5) : Colors.grey[200]),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Row(
+                  child: !_isAI? //normal chat 
+                  Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Container(
@@ -289,6 +327,31 @@ class _ChatViewState extends State<ChatView> {
                         ),
                       ),
                     ],
+                  ):
+                  Center(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text("Powered By GEMINI", style: TextStyle(
+                          color: ColorTheme.textSecondary.withValues(alpha: 0.6),
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.5,
+                        ),),
+                        if (_isOtherUserTyping) ...[
+                          const SizedBox(width: 8),
+                          Text(
+                            "TYPING...",
+                            style: TextStyle(
+                              color: Colors.blue[700],
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -325,14 +388,18 @@ class _ChatViewState extends State<ChatView> {
               Expanded(
                 child: DashChat3(
                   currentUser: _currentUser,
-                  onSend: (ChatMessage m) {
+                  onSend: (ChatMessage m) async {
                     if (_replyMessage != null) {
                       m.replyTo = _replyMessage;
                       setState(() {
                         _replyMessage = null;
                       });
                     }
-                    ChatService.instance.sendMessage(_chatId, m);
+                    await ChatService.instance.sendMessage(_chatId, m);
+
+                    if (_isAI) {
+                      _handleAIResponse(m.text);
+                    }
                   },
                   messages: messages,
                   messageOptions: MessageOptions(

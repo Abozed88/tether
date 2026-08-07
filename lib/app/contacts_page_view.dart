@@ -11,6 +11,25 @@ class ContactsPageView extends StatefulWidget {
 }
 
 class _ContactsPageViewState extends State<ContactsPageView> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = "";
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController.addListener(() {
+      setState(() {
+        _searchQuery = _searchController.text.trim().toLowerCase();
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -19,13 +38,41 @@ class _ContactsPageViewState extends State<ContactsPageView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Padding(
-            padding: EdgeInsets.fromLTRB(16, 60, 24, 16),
+            padding: EdgeInsets.fromLTRB(16, 60, 24, 0),
             child: Text(
               'Contacts',
               style: TextStyle(
                 color: ColorTheme.primaryDark,
                 fontSize: 32,
                 fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16),
+            child: Container(
+              decoration: BoxDecoration(
+                color: ColorTheme.inputBackground,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: ColorTheme.inputBorder),
+              ),
+              child: TextField(
+                controller: _searchController,
+                cursorColor: ColorTheme.primaryDark,
+                style: const TextStyle(color: ColorTheme.primaryDark, fontSize: 18),
+                decoration: InputDecoration(
+                  hintText: 'Search contacts...',
+                  hintStyle: TextStyle(color: ColorTheme.textSecondary.withOpacity(0.5)),
+                  prefixIcon: const Icon(Icons.search, color: ColorTheme.textSecondary),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear, color: ColorTheme.textSecondary),
+                          onPressed: () => _searchController.clear(),
+                        )
+                      : null,
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 15),
+                ),
               ),
             ),
           ),
@@ -41,23 +88,36 @@ class _ContactsPageViewState extends State<ContactsPageView> {
                   return Center(child: Text('Error: ${snapshot.error}'));
                 }
 
-                final contacts = snapshot.data ?? [];
+                var contacts = snapshot.data ?? [];
+
+                if (_searchQuery.isNotEmpty) {
+                  contacts = contacts.where((contact) {
+                    final displayName = (contact['displayName'] ?? '').toString().toLowerCase();
+                    final username = (contact['username'] ?? '').toString().toLowerCase();
+                    return displayName.contains(_searchQuery) || username.contains(_searchQuery);
+                  }).toList();
+                }
 
                 if (contacts.isEmpty) {
                   return Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.people_outline, size: 64, color: ColorTheme.inputBorder),
+                        Icon(
+                          _searchQuery.isEmpty ? Icons.people_outline : Icons.search_off,
+                          size: 64,
+                          color: ColorTheme.inputBorder,
+                        ),
                         const SizedBox(height: 16),
-                        const Text(
-                          'No contacts yet.',
-                          style: TextStyle(color: ColorTheme.textSecondary, fontSize: 16),
+                        Text(
+                          _searchQuery.isEmpty ? 'No contacts yet.' : 'No results found.',
+                          style: const TextStyle(color: ColorTheme.textSecondary, fontSize: 16),
                         ),
-                        const Text(
-                          'Add friends to start chatting!',
-                          style: TextStyle(color: ColorTheme.textSecondary, fontSize: 14),
-                        ),
+                        if (_searchQuery.isEmpty)
+                          const Text(
+                            'Add friends to start chatting!',
+                            style: TextStyle(color: ColorTheme.textSecondary, fontSize: 14),
+                          ),
                       ],
                     ),
                   );

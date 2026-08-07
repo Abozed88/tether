@@ -1,43 +1,33 @@
-# Implementation Plan - Dynamic User Status (Online, Offline, Typing)
+# Implementation Plan - UI Enhancements (AI Button, Password Toggle, Contact Search)
 
-This plan outlines the steps to implement real-time status indicators in the `ChatView` app bar, reflecting whether the contact is online, offline, or currently typing.
-
-## User Review Required
-
-> [!IMPORTANT]
-> The "Typing" status will be managed per chat. When a user types, it updates a field in the chat document. The "Online/Offline" status will be managed globally per user in their profile document.
+This plan covers three UI improvements: adding a "Tether AI" button on the home screen, adding a password visibility toggle on the login page, and adding a search bar to the contacts list.
 
 ## Proposed Changes
 
-### [Auth] Presence Management
+### [Auth] Login Page Enhancements
 
-#### [MODIFY] [auth_service.dart](file:///C:/Users/Grandiose/Documents/flutter_projs/tether/lib/auth/auth_service.dart)
-- Add `updatePresence(bool isOnline)` to update `isOnline` and `lastSeen` in the user's Firestore document.
+#### [MODIFY] [login.dart](file:///C:/Users/Grandiose/Documents/flutter_projs/tether/lib/auth/login.dart)
+- Add `bool _obscurePassword = true;` to `_AuthViewState`.
+- Update `_buildTextField` to support a suffix icon for toggling visibility.
+- Pass the toggle logic when building the password field.
+
+### [App] Home Screen AI Access
 
 #### [MODIFY] [home.dart](file:///C:/Users/Grandiose/Documents/flutter_projs/tether/lib/app/home.dart)
-- Implement `WidgetsBindingObserver` to detect when the app goes to background or foreground and call `updatePresence` accordingly.
-- Call `updatePresence(true)` in `initState` and `updatePresence(false)` when signing out.
+- Add a `FloatingActionButton` to the `Scaffold`.
+- Style it as a circular button with the primary theme color.
+- Configure `onPressed` to navigate to `ChatView` with a specialized "Tether AI" profile map.
 
-### [Chat] Status & Metadata
+### [App] Contacts Search
 
-#### [MODIFY] [chat_service.dart](file:///C:/Users/Grandiose/Documents/flutter_projs/tether/lib/chat/chat_service.dart)
-- Add `setTypingStatus(String chatId, bool isTyping)` to update a `typing` map in the chat document: `typing: { uid: true/false }`.
-- Add `getChatMetadata(String chatId)` stream to listen for changes in the chat document (for typing status).
-- Add `getUserPresence(String uid)` stream to listen for changes in a specific user's document (for online/offline status).
-
-### [Chat] UI Integration
-
-#### [MODIFY] [chat_view.dart](file:///C:/Users/Grandiose/Documents/flutter_projs/tether/lib/chat/chat_view.dart)
-- Add listeners to the other user's presence and the chat's typing status.
-- Add a listener to `_controller` to call `setTypingStatus` when the current user types.
-- Implement debouncing for the typing status (e.g., set to `false` after 2 seconds of inactivity).
-- Update the App Bar to display the current state:
-    - **Typing...** (highest priority)
-    - **ONLINE**
-    - **OFFLINE** (or "Last seen X")
+#### [MODIFY] [contacts_page_view.dart](file:///C:/Users/Grandiose/Documents/flutter_projs/tether/lib/app/contacts_page_view.dart)
+- Add `TextEditingController _searchController` and `String _searchQuery` to state.
+- Implement a search bar UI at the top of the contacts list (matching the style in `FindChatView`).
+- Filter the stream data (contacts list) locally based on the `_searchQuery`.
 
 ## Verification Plan
 
 ### Manual Verification
-1.  **Presence**: Open the app on one device/simulator and see if the other device reflects "ONLINE". Minimize the app and see if it changes to "OFFLINE".
-2.  **Typing**: Start typing on one device and verify the "Typing..." indicator appears on the other device's app bar. Stop typing and verify it disappears after a short delay.
+1.  **Login Page**: Verify that clicking the "eye" icon toggles password visibility.
+2.  **Home Screen**: Verify that the bottom circular button opens a chat window titled "Tether AI".
+3.  **Contacts Page**: Verify that typing in the search bar filters the contact list by display name or username.

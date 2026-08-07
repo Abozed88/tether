@@ -5,8 +5,11 @@ import 'package:fire_course/app/contacts_page_view.dart';
 import 'package:fire_course/app/find_chat_view.dart';
 import 'package:fire_course/app/profile_page_view.dart';
 import 'package:fire_course/app/recents_page_view.dart';
+import 'package:fire_course/chat/chat_view.dart';
 import 'package:fire_course/theme/theme.dart';
 import 'package:flutter/material.dart';
+
+import '../group_chat/create_group.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -17,11 +20,22 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Map<String, dynamic>? _profile;
-  bool _isLoading =false;
+  bool _isLoading = false;
   int _currentIndex = 1;
   final PageController _pageController = PageController(initialPage: 1);
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  final List<String> _languages = ['English','Chinese','Hindi','Spanish','Arabic','French','Portuguese','German','Japanese','Turkish'];
+  final List<String> _languages = [
+    'English',
+    'Chinese',
+    'Hindi',
+    'Spanish',
+    'Arabic',
+    'French',
+    'Portuguese',
+    'German',
+    'Japanese',
+    'Turkish'
+  ];
   String _selectedLanguage = 'English';
 
   Future<void> _loadLang() async {
@@ -47,6 +61,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       AuthService.instance.updatePresence(false);
     }
   }
+
   Future<void> _saveLang() async {
     final user = AuthService.instance.currentUser;
     if (user == null) return;
@@ -78,7 +93,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (mounted) setState(() => _isLoading = false);
     }
   }
-  
+
 
   @override
   void initState() {
@@ -86,7 +101,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _loadLang();
   }
-  
+
   final List<Widget> _pages = [
     const ContactsPageView(),
     const RecentsPageView(),
@@ -147,7 +162,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
             const Spacer(),
             const Divider(),
-
+            CreateGroup(),
             _buildLanguageDropdown(),
             ListTile(
               leading: const Icon(Icons.logout, color: ColorTheme.primaryDark),
@@ -159,16 +174,62 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 ),
               ),
               onTap: () async {
-                await AuthService.instance.signOut();
-                if (mounted) {
-                  Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-                    MaterialPageRoute(builder: (context) => const AuthView()),
-                    (route) => false,
-                  );
+                final bool? confirm = await showDialog<bool>(
+                  context: context,
+                  builder: (context) =>
+                      AlertDialog(
+                        backgroundColor: ColorTheme.backgroundColor,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        title: const Text(
+                          'Sign Out',
+                          style: TextStyle(color: ColorTheme.primaryDark),
+                        ),
+                        content: const Text(
+                          'Are you sure you want to sign out?',
+                          style: TextStyle(color: ColorTheme.textSecondary),
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, false),
+                            child: const Text(
+                              'Cancel',
+                              style: TextStyle(color: ColorTheme.textSecondary),
+                            ),
+                          ),
+                          ElevatedButton(
+                            onPressed: () => Navigator.pop(context, true),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: ColorTheme.primaryDark,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                            child: const Text('Sign Out'),
+                          ),
+                        ],
+                      ),
+                );
+
+                if (confirm == true) {
+                  await AuthService.instance.signOut();
+                  if (mounted) {
+                    Navigator
+                        .of(context, rootNavigator: true)
+                        .pushAndRemoveUntil(
+                      MaterialPageRoute(builder: (context) => const AuthView()),
+                          (route) => false,
+                    );
+                  }
                 }
               },
             ),
-            const SizedBox(height: 20),
+            Container(
+              height: 80,
+              color: ColorTheme.primaryDark,
+            ),
           ],
         ),
       ),
@@ -192,7 +253,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add_circle_outline, color: ColorTheme.primaryDark, size: 28),
+            icon: const Icon(
+                Icons.add_circle_outline, color: ColorTheme.primaryDark,
+                size: 28),
             onPressed: () {
               Navigator.push(
                 context,
@@ -202,6 +265,27 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           ),
           const SizedBox(width: 8),
         ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) =>
+              const ChatView(
+                currentChat: {
+                  'uid': 'tether_ai',
+                  'displayName': 'Tether AI',
+                  'username': 'tether_ai',
+                  'photoUrl': 'assets/tether_icon_container.png',
+                },
+              ),
+            ),
+          );
+        },
+        backgroundColor: ColorTheme.primaryDark,
+        shape: const CircleBorder(),
+        child: const Icon(Icons.auto_awesome, color: Colors.white, size: 28),
       ),
       body: PageView(
         controller: _pageController,
@@ -257,7 +341,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: ColorTheme.inputBorder.withValues(alpha: 0.5)),
+        border: Border.all(
+            color: ColorTheme.inputBorder.withValues(alpha: 0.5)),
       ),
       child: Row(
         children: [
@@ -266,9 +351,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               child: DropdownButton<String>(
                 value: _selectedLanguage,
                 isExpanded: true,
-                icon: const Icon(Icons.language_outlined, color: ColorTheme.primaryDark),
+                icon: const Icon(
+                    Icons.language_outlined, color: ColorTheme.primaryDark),
                 dropdownColor: Colors.white,
-                style: const TextStyle(fontSize: 16, color: ColorTheme.primaryDark),
+                style: const TextStyle(
+                    fontSize: 16, color: ColorTheme.primaryDark),
                 onChanged: _isLoading ? null : (String? newValue) {
                   if (newValue != null) {
                     setState(() => _selectedLanguage = newValue);

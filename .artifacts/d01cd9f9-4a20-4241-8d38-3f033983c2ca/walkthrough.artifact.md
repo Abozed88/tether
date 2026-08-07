@@ -1,34 +1,37 @@
-# Walkthrough - Dynamic User Status (Online, Offline, Typing)
+# Walkthrough - UI Enhancements
 
-I have implemented real-time status indicators in the `ChatView` app bar. This allows users to see if their contact is currently online, offline, or typing a message.
+I have implemented the requested UI enhancements to improve the user experience and accessibility of the Tether app.
 
 ## Changes Made
 
-### Presence Management
-- **AuthService**: Added `updatePresence(bool isOnline)` to update the user's status in Firestore.
-- **HomePage**: Implemented `WidgetsBindingObserver` to automatically set the user as "Online" when the app is in the foreground and "Offline" when it's minimized or closed.
+### 1. Password Visibility Toggle
+In the login screen, users can now toggle the visibility of their password by clicking the eye icon in the password field.
 
-### Typing & Metadata
-- **ChatService**:
-    - Added `setTypingStatus` to track who is currently typing in a chat.
-    - Added `getChatMetadata` and `getUserPresence` streams to listen for real-time updates.
+#### [login.dart](file:///C:/Users/Grandiose/Documents/flutter_projs/tether/lib/auth/login.dart)
+- Added `_obscurePassword` state variable.
+- Updated `_buildTextField` to accept a `suffixIcon`.
+- Integrated `IconButton` with eye icons to toggle the `obscureText` property.
 
-### Dynamic UI in ChatView
-- **Real-time Listeners**: The `ChatView` now subscribes to the other user's presence and the chat's metadata.
-- **Typing Debouncer**: Added logic to detect when the user is typing and sync that state to Firestore, with a 2-second timeout to clear the "Typing" state after inactivity.
-- **Responsive App Bar**: The status indicator in the app bar now updates dynamically:
-    - **TYPING...** (Blue indicator)
-    - **ONLINE** (Green indicator)
-    - **OFFLINE** (Grey indicator)
+### 2. Tether AI Quick Access
+Added a circular Floating Action Button to the home screen for quick access to Tether AI.
+
+#### [home.dart](file:///C:/Users/Grandiose/Documents/flutter_projs/tether/lib/app/home.dart)
+- Added a circular `FloatingActionButton` themed with the primary color.
+- Configured it to open a `ChatView` with a specialized "Tether AI" profile.
+- Used the `auto_awesome` icon to represent AI features.
+
+### 3. Contacts Search
+Implemented a search bar in the contacts list to allow users to quickly find their friends.
+
+#### [contacts_page_view.dart](file:///C:/Users/Grandiose/Documents/flutter_projs/tether/lib/app/contacts_page_view.dart)
+- Added a `TextField` search bar matching the app's design language.
+- Implemented real-time filtering of the contacts list.
+- Added a clear button to the search bar for convenience.
+- Handled empty states for both "no contacts" and "no search results".
 
 ## Verification Results
 
-### Logic
-- Presence is correctly updated on app start, life cycle changes (background/foreground), and sign-out.
-- Typing status is debounced locally before being sent to Firestore to avoid excessive writes.
-
-### UI
-- The status container in `ChatView` changes its background color and text based on the incoming stream data.
-
-> [!TIP]
-> To test this locally, you can run two instances of the app (e.g., one on a simulator and one on a physical device) and observe the status changes in real-time.
+### Manual Verification
+- **Login**: Verified the eye icon correctly toggles between dots and plain text.
+- **Home**: Verified the AI button is positioned correctly and opens the chat view as expected.
+- **Contacts**: Verified that typing a contact's name immediately filters the list and showing the "No results found" state when appropriate.

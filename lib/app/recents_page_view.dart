@@ -1,6 +1,8 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fire_course/auth/auth_service.dart';
 import 'package:fire_course/chat/chat_service.dart';
 import 'package:fire_course/chat/chat_view.dart';
+import 'package:fire_course/group_chat/group_chat_view.dart';
 import 'package:fire_course/theme/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -37,7 +39,7 @@ class _RecentsPageViewState extends State<RecentsPageView> {
             child: currentUser == null
                 ? const Center(child: Text('Please log in to see conversations'))
                 : StreamBuilder<List<Map<String, dynamic>>>(
-                    stream: ChatService.instance.getRecentChats(currentUser.uid),
+                    stream: ChatService.instance.getAllRecentConversations(currentUser.uid),
                     builder: (context, snapshot) {
                       if (snapshot.connectionState == ConnectionState.waiting) {
                         return const Center(child: CircularProgressIndicator(color: ColorTheme.primaryDark));
@@ -87,26 +89,42 @@ class _RecentsPageViewState extends State<RecentsPageView> {
   }
 
   Widget _buildRecentChatTile(Map<String, dynamic> chat) {
+    final isGroup = chat['isGroup'] == true;
     final otherUser = chat['otherUser'] as Map<String, dynamic>? ?? {};
     final lastMessage = chat['lastMessage'] ?? '';
     final lastMessageAt = chat['lastMessageAt'] as dynamic;
-    final photoUrl = otherUser['photoUrl'] as String?;
-    final displayName = otherUser['displayName'] ?? 'Tether User';
+    
+    final String photoUrl = isGroup ? '' : (otherUser['photoUrl'] as String? ?? '');
+    final String displayName = isGroup 
+        ? (chat['name'] ?? 'Group') 
+        : (otherUser['displayName'] ?? 'Tether User');
 
     String timeStr = '';
     if (lastMessageAt != null) {
-      final dateTime = lastMessageAt is DateTime ? lastMessageAt : (lastMessageAt as dynamic).toDate();
+      final dateTime = lastMessageAt is DateTime ? lastMessageAt : (lastMessageAt as Timestamp).toDate();
       timeStr = DateFormat.jm().format(dateTime);
     }
 
     return GestureDetector(
       onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => ChatView(currentChat: otherUser),
-          ),
-        );
+        if (isGroup) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => GroupChatView(
+                groupId: chat['groupId'],
+                groupName: displayName,
+              ),
+            ),
+          );
+        } else {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => ChatView(currentChat: otherUser),
+            ),
+          );
+        }
       },
       child: Container(
         padding: const EdgeInsets.all(12),
@@ -131,14 +149,16 @@ class _RecentsPageViewState extends State<RecentsPageView> {
                 color: ColorTheme.cardColor,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: photoUrl != null && photoUrl.isNotEmpty
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: photoUrl.startsWith('assets/')
-                          ? Image.asset(photoUrl, fit: BoxFit.cover)
-                          : Image.network(photoUrl, fit: BoxFit.cover),
-                    )
-                  : const Icon(Icons.person, color: ColorTheme.primaryDark, size: 32),
+              child: isGroup
+                  ? const Icon(Icons.group, color: ColorTheme.primaryDark, size: 32)
+                  : (photoUrl.isNotEmpty
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: photoUrl.startsWith('assets/')
+                              ? Image.asset(photoUrl, fit: BoxFit.cover)
+                              : Image.network(photoUrl, fit: BoxFit.cover),
+                        )
+                      : const Icon(Icons.person, color: ColorTheme.primaryDark, size: 32)),
             ),
             const SizedBox(width: 16),
             Expanded(
