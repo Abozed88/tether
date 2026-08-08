@@ -2,11 +2,14 @@ import 'dart:async';
 import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
 import 'package:fire_course/auth/auth_service.dart';
 import 'package:fire_course/chat/chat_service.dart';
+import 'package:fire_course/group_chat/group_details_view.dart';
 import 'package:fire_course/gemini/gemini_service.dart';
+import 'package:fire_course/utils/reaction_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:dash_chat_3/dash_chat_3.dart';
 import 'package:intl/intl.dart' as intl;
 
+import '../app/home.dart';
 import '../theme/theme.dart';
 
 class GroupChatView extends StatefulWidget {
@@ -78,6 +81,147 @@ class _GroupChatViewState extends State<GroupChatView> {
     super.dispose();
   }
 
+  Widget _buildReactionButton(String? messageId, Map<dynamic, dynamic> reactions) {
+    if (messageId == null) return const SizedBox.shrink();
+    
+    return Builder(
+      builder: (buttonContext) => IconButton(
+        icon: Icon(Icons.add_reaction_outlined, size: 18, color: ColorTheme.textSecondary.withValues(alpha: 0.5)),
+        onPressed: () {
+          final RenderBox button = buttonContext.findRenderObject() as RenderBox;
+          final RenderBox overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+          final RelativeRect position = RelativeRect.fromRect(
+            Rect.fromPoints(
+              button.localToGlobal(Offset.zero, ancestor: overlay),
+              button.localToGlobal(button.size.bottomRight(Offset.zero), ancestor: overlay),
+            ),
+            Offset.zero & overlay.size,
+          );
+
+          showDialog(
+            context: context,
+            barrierColor: Colors.transparent,
+            builder: (context) => Stack(
+              children: [
+                Positioned(
+                  top: position.top - 50,
+                  left: position.left - 50,
+                  child: ReactionPicker(
+                    onEmojiSelected: (emoji) {
+                      ChatService.instance.toggleReaction(widget.groupId, messageId, emoji, true);
+                      Navigator.pop(context);
+                    },
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildReplyInBubble(ChatMessage replyTo, bool isMe) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            replyTo.user.firstName ?? 'User',
+            style: TextStyle(
+              color: isMe ? Colors.white70 : Colors.black54,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
+          ),
+          Text(
+            replyTo.text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: isMe ? Colors.white60 : Colors.black45,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTranslationInBubble(String translation, bool isMe) {
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: isMe ? Colors.white.withValues(alpha: 0.1) : Colors.black.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: isMe ? Colors.white.withValues(alpha: 0.2) : Colors.black.withValues(alpha: 0.1)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.translate, size: 12, color: isMe ? Colors.white70 : ColorTheme.primaryDark),
+              const SizedBox(width: 6),
+              Text(
+                _userLanguage.toUpperCase(),
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: isMe ? Colors.white70 : ColorTheme.primaryDark, letterSpacing: 0.5),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            translation,
+            style: TextStyle(color: isMe ? Colors.white.withValues(alpha: 0.9) : Colors.black87, fontSize: 15, fontStyle: FontStyle.italic),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReactionBadge(Map<String, int> reactionCounts, bool isMe) {
+    return Positioned(
+      bottom: -10,
+      right: isMe ? null : -5,
+      left: isMe ? -5 : null,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 4)],
+          border: Border.all(color: ColorTheme.inputBorder.withValues(alpha: 0.5)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: reactionCounts.entries.map((e) {
+            return Text("${e.key} ${e.value > 1 ? e.value : ''}", style: const TextStyle(fontSize: 10));
+          }).toList(),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAvatar(ChatUser user) {
+    final photoUrl = user.profileImage;
+    return CircleAvatar(
+      radius: 16,
+      backgroundColor: ColorTheme.cardColor,
+      backgroundImage: photoUrl != null && photoUrl.isNotEmpty
+          ? (photoUrl.startsWith('assets/') ? AssetImage(photoUrl) : NetworkImage(photoUrl) as ImageProvider)
+          : null,
+      child: photoUrl == null || photoUrl.isEmpty ? const Icon(Icons.person, size: 20, color: ColorTheme.primaryDark) : null,
+    );
+  }
+
   Future<void> _translateMessage(ChatMessage message) async {
     final messageId = message.createdAt.toIso8601String() + message.text;
     if (_translations.containsKey(messageId) || _translatingIds.contains(messageId)) return;
@@ -137,59 +281,69 @@ class _GroupChatViewState extends State<GroupChatView> {
         scrolledUnderElevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: ColorTheme.primaryDark),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => HomePage())),
         ),
         centerTitle: true,
-        title: Column(
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: ColorTheme.cardColor,
-                    borderRadius: BorderRadius.circular(8),
+        title: InkWell(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => GroupDetailsView(groupId: widget.groupId),
+              ),
+            );
+          },
+          child: Column(
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: ColorTheme.cardColor,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(
+                      Icons.group,
+                      color: ColorTheme.primaryDark,
+                      size: 24,
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.group,
-                    color: ColorTheme.primaryDark,
-                    size: 24,
+                  const SizedBox(width: 12),
+                  Text(
+                    widget.groupName,
+                    style: const TextStyle(
+                      color: ColorTheme.primaryDark,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8F0E5),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Text(
+                  "GROUP CHAT",
+                  style: TextStyle(
+                    color: Color(0xFF4C7B4F),
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.8,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Text(
-                  widget.groupName,
-                  style: const TextStyle(
-                    color: ColorTheme.primaryDark,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 2,
               ),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE8F0E5),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Text(
-                "GROUP CHAT",
-                style: TextStyle(
-                  color: Color(0xFF4C7B4F),
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.8,
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
         actions: [
           IconButton(
@@ -233,36 +387,17 @@ class _GroupChatViewState extends State<GroupChatView> {
                   messageOptions: MessageOptions(
                     showOtherUsersAvatar: true,
                     showCurrentUserAvatar: false,
-                    avatarBuilder: (ChatUser user, Function? onPressAvatar, Function? onLongPressAvatar) {
-                      final photoUrl = user.profileImage;
-                      return GestureDetector(
-                        onTap: onPressAvatar as void Function()?,
-                        onLongPress: onLongPressAvatar as void Function()?,
-                        child: Container(
-                          margin: const EdgeInsets.only(right: 8),
-                          child: CircleAvatar(
-                            radius: 16,
-                            backgroundColor: ColorTheme.cardColor,
-                            backgroundImage: photoUrl != null && photoUrl.isNotEmpty
-                                ? (photoUrl.startsWith('assets/')
-                                    ? AssetImage(photoUrl)
-                                    : NetworkImage(photoUrl) as ImageProvider)
-                                : null,
-                            child: photoUrl == null || photoUrl.isEmpty
-                                ? const Icon(Icons.person, size: 20, color: ColorTheme.primaryDark)
-                                : null,
-                          ),
-                        ),
-                      );
-                    },
-                    onLongPressMessage: (message) {
-                      setState(() {
-                        _replyMessage = message;
-                      });
-                    },
-                    messageDecorationBuilder: (message, previousMessage, nextMessage) {
+                    messageRowBuilder: (message, previousMessage, nextMessage, isAfterDateSeparator, isBeforeDateSeparator) {
                       final isMe = message.user.id == _currentUser.id;
-                      return BoxDecoration(
+                      final messageId = message.customProperties?['messageId'];
+                      final reactions = message.customProperties?['reactions'] as Map<dynamic, dynamic>? ?? {};
+                      
+                      final reactionCounts = <String, int>{};
+                      reactions.values.forEach((emoji) {
+                        reactionCounts[emoji as String] = (reactionCounts[emoji] ?? 0) + 1;
+                      });
+
+                      final decoration = BoxDecoration(
                         color: isMe ? ColorTheme.primaryDark : const Color(0xFFC4B6A6),
                         borderRadius: BorderRadius.only(
                           topLeft: const Radius.circular(12),
@@ -271,143 +406,69 @@ class _GroupChatViewState extends State<GroupChatView> {
                           bottomRight: Radius.circular(isMe ? 0 : 12),
                         ),
                       );
-                    },
-                    messageTextBuilder: (message, previousMessage, nextMessage) {
-                      final isMe = message.user.id == _currentUser.id;
-                      final messageId = message.createdAt.toIso8601String() + message.text;
-                      final translation = _translations[messageId];
 
-                      return Column(
-                        crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-                        children: [
-                          if (!isMe)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 4),
-                              child: Text(
-                                message.user.firstName ?? 'User',
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: ColorTheme.primaryDark,
-                                ),
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+                        child: Row(
+                          mainAxisAlignment: isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            if (!isMe)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 2, right: 8),
+                                child: _buildAvatar(message.user),
                               ),
-                            ),
-                          if (message.replyTo != null)
-                            Container(
-                              margin: const EdgeInsets.only(bottom: 8),
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    message.replyTo!.user.firstName ?? 'User',
-                                    style: TextStyle(
-                                      color: isMe ? Colors.white70 : Colors.black54,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                  Text(
-                                    message.replyTo!.text,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: isMe ? Colors.white60 : Colors.black45,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          Text(
-                            message.text,
-                            style: TextStyle(
-                              color: isMe ? Colors.white : Colors.black87,
-                              fontSize: 16,
-                              height: 1.4,
-                            ),
-                          ),
-                          if (_enableTranslate && translation != null) ...[
-                            const SizedBox(height: 8),
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: isMe 
-                                  ? Colors.white.withOpacity(0.1) 
-                                  : Colors.black.withOpacity(0.05),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: isMe 
-                                    ? Colors.white.withOpacity(0.2) 
-                                    : Colors.black.withOpacity(0.1),
-                                ),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
+                            Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Container(
+                                  constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.7),
+                                  decoration: decoration,
+                                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                                  child: Column(
+                                    crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
                                     children: [
-                                      Icon(
-                                        Icons.translate, 
-                                        size: 12, 
-                                        color: isMe ? Colors.white70 : ColorTheme.primaryDark
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        _userLanguage.toUpperCase(),
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                          color: isMe ? Colors.white70 : ColorTheme.primaryDark,
-                                          letterSpacing: 0.5,
+                                      if (!isMe)
+                                        Padding(
+                                          padding: const EdgeInsets.only(bottom: 4),
+                                          child: Text(
+                                            message.user.firstName ?? 'User',
+                                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: ColorTheme.primaryDark),
+                                          ),
                                         ),
+                                      if (message.replyTo != null) _buildReplyInBubble(message.replyTo!, isMe),
+                                      Text(
+                                        message.text,
+                                        style: TextStyle(color: isMe ? Colors.white : Colors.black87, fontSize: 16, height: 1.4),
                                       ),
+                                      if (_enableTranslate) () {
+                                        final mId = message.createdAt.toIso8601String() + message.text;
+                                        final translation = _translations[mId];
+                                        if (translation != null) {
+                                          return _buildTranslationInBubble(translation, isMe);
+                                        }
+                                        return const SizedBox.shrink();
+                                      }(),
                                     ],
                                   ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    translation,
-                                    style: TextStyle(
-                                      color: isMe ? Colors.white.withOpacity(0.9) : Colors.black87,
-                                      fontSize: 15,
-                                      fontStyle: FontStyle.italic,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ] else if (_enableTranslate && _currentlyTranslatingId == messageId) ...[
-                            const SizedBox(height: 8),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const SizedBox(
-                                  width: 12,
-                                  height: 12,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: ColorTheme.primaryDark,
-                                  ),
                                 ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  "Translating...",
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: isMe ? Colors.white70 : ColorTheme.textSecondary,
-                                    fontStyle: FontStyle.italic,
-                                  ),
-                                ),
+                                if (reactionCounts.isNotEmpty) _buildReactionBadge(reactionCounts, isMe),
                               ],
                             ),
+                            if (!isMe) _buildReactionButton(messageId, reactions),
                           ],
-                        ],
+                        ),
                       );
+                    },
+                    avatarBuilder: (ChatUser user, Function? onPressAvatar, Function? onLongPressAvatar) {
+                      return GestureDetector(
+                        onTap: onPressAvatar as void Function()?,
+                        onLongPress: onLongPressAvatar as void Function()?,
+                        child: _buildAvatar(user),
+                      );
+                    },
+                    onLongPressMessage: (message) {
+                      setState(() => _replyMessage = message);
                     },
                   ),
                   messageListOptions: MessageListOptions(
@@ -425,7 +486,7 @@ class _GroupChatViewState extends State<GroupChatView> {
                             borderRadius: BorderRadius.circular(20),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.05),
+                                color: Colors.black.withValues(alpha: 0.05),
                                 blurRadius: 4,
                                 offset: const Offset(0, 2),
                               ),

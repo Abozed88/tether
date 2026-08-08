@@ -66,7 +66,7 @@ class _FindChatViewState extends State<FindChatView> {
                 style: const TextStyle(color: ColorTheme.primaryDark, fontSize: 18),
                 decoration: InputDecoration(
                   hintText: 'Search by username...',
-                  hintStyle: TextStyle(color: ColorTheme.textSecondary.withOpacity(0.5)),
+                  hintStyle: TextStyle(color: ColorTheme.textSecondary.withValues(alpha: 0.5)),
                   prefixIcon: const Icon(Icons.search, color: ColorTheme.textSecondary),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
@@ -146,10 +146,10 @@ class _FindChatViewState extends State<FindChatView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: ColorTheme.inputBorder.withOpacity(0.5)),
+        border: Border.all(color: ColorTheme.inputBorder.withValues(alpha: 0.5)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),

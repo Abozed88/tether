@@ -213,7 +213,7 @@ class _CreateGroupState extends State<CreateGroup> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: ColorTheme.inputBorder.withOpacity(0.5)),
+        border: Border.all(color: ColorTheme.inputBorder.withValues(alpha: 0.5)),
       ),
       child: TextField(
         controller: controller,
@@ -221,7 +221,7 @@ class _CreateGroupState extends State<CreateGroup> {
         style: const TextStyle(color: ColorTheme.primaryDark),
         decoration: InputDecoration(
           hintText: hint,
-          prefixIcon: Icon(icon, color: ColorTheme.primaryDark.withOpacity(0.7)),
+          prefixIcon: Icon(icon, color: ColorTheme.primaryDark.withValues(alpha: 0.7)),
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         ),

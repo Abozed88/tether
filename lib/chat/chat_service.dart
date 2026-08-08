@@ -106,7 +106,14 @@ class ChatService {
       return snapshot.docs.map((doc) {
         final data = doc.data();
         _decryptMessageData(data);
-        return ChatMessage.fromJson(data);
+        final message = ChatMessage.fromJson(data);
+        // Inject message ID and reactions for UI
+        message.customProperties = {
+          ...(message.customProperties ?? {}),
+          'messageId': doc.id,
+          'reactions': data['reactions'] ?? {},
+        };
+        return message;
       }).toList();
     });
   }
@@ -211,7 +218,14 @@ class ChatService {
       return snapshot.docs.map((doc) {
         final data = doc.data();
         _decryptMessageData(data);
-        return ChatMessage.fromJson(data);
+        final message = ChatMessage.fromJson(data);
+        // Inject message ID and reactions for UI
+        message.customProperties = {
+          ...(message.customProperties ?? {}),
+          'messageId': doc.id,
+          'reactions': data['reactions'] ?? {},
+        };
+        return message;
       }).toList();
     });
   }
@@ -238,6 +252,60 @@ class ChatService {
         };
       }).toList();
     });
+  }
+
+  /// Get a single group's metadata
+  Stream<Map<String, dynamic>> getGroup(String groupId) {
+    return _firestore
+        .collection('groups')
+        .doc(groupId)
+        .snapshots()
+        .map((snapshot) => snapshot.data() ?? {});
+  }
+
+  /// Exit a group
+  Future<void> exitGroup(String groupId) async {
+    final user = AuthService.instance.currentUser;
+    if (user == null) return;
+
+    await _firestore.collection('groups').doc(groupId).update({
+      'members': FieldValue.arrayRemove([user.uid])
+    });
+  }
+
+  /// Add members to a group
+  Future<void> addMembersToGroup(String groupId, List<String> newUserUids) async {
+    await _firestore.collection('groups').doc(groupId).update({
+      'members': FieldValue.arrayUnion(newUserUids)
+    });
+  }
+
+  /// Toggle reaction on a message
+  Future<void> toggleReaction(String containerId, String messageId, String emoji, bool isGroup) async {
+    final user = AuthService.instance.currentUser;
+    if (user == null) return;
+
+    final docRef = _firestore
+        .collection(isGroup ? 'groups' : 'chats')
+        .doc(containerId)
+        .collection('messages')
+        .doc(messageId);
+
+    final doc = await docRef.get();
+    if (!doc.exists) return;
+
+    final data = doc.data() ?? {};
+    final Map<String, dynamic> reactions = Map<String, dynamic>.from(data['reactions'] ?? {});
+
+    if (reactions[user.uid] == emoji) {
+      // Remove reaction if same emoji pressed
+      reactions.remove(user.uid);
+    } else {
+      // Set/Update reaction
+      reactions[user.uid] = emoji;
+    }
+
+    await docRef.update({'reactions': reactions});
   }
 
   /// Get all recent conversations (1v1 and groups)

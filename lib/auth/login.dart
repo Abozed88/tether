@@ -209,7 +209,7 @@ class _AuthViewState extends State<AuthView> {
                       Text(
                         '(for old existing users)',
                         style: TextStyle(
-                          color: ColorTheme.textSecondary.withOpacity(0.6),
+                          color: ColorTheme.textSecondary.withValues(alpha: 0.6),
                           fontSize: 12,
                           fontStyle: FontStyle.italic,
                         ),
@@ -239,7 +239,7 @@ class _AuthViewState extends State<AuthView> {
                     onPressed: (_isLoading || !_isValid) ? null : _handleContinue,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: ColorTheme.primaryDark,
-                      disabledBackgroundColor: ColorTheme.primaryDark.withOpacity(0.5),
+                      disabledBackgroundColor: ColorTheme.primaryDark.withValues(alpha: 0.5),
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),

@@ -297,7 +297,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         decoration: BoxDecoration(
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 10,
               offset: const Offset(0, -5),
             ),
@@ -308,7 +308,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           onTap: _onItemTapped,
           backgroundColor: Colors.white,
           selectedItemColor: ColorTheme.primaryDark,
-          unselectedItemColor: ColorTheme.textSecondary.withOpacity(0.6),
+          unselectedItemColor: ColorTheme.textSecondary.withValues(alpha: 0.6),
           selectedFontSize: 12,
           unselectedFontSize: 12,
           type: BottomNavigationBarType.fixed,

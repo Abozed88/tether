@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fire_course/auth/auth_service.dart';
 import 'package:fire_course/chat/chat_service.dart';
 import 'package:fire_course/chat/chat_view.dart';
@@ -6,15 +5,11 @@ import 'package:fire_course/group_chat/group_chat_view.dart';
 import 'package:fire_course/theme/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
-class RecentsPageView extends StatefulWidget {
+class RecentsPageView extends StatelessWidget {
   const RecentsPageView({super.key});
 
-  @override
-  State<RecentsPageView> createState() => _RecentsPageViewState();
-}
-
-class _RecentsPageViewState extends State<RecentsPageView> {
   @override
   Widget build(BuildContext context) {
     final currentUser = AuthService.instance.currentUser;
@@ -30,7 +25,7 @@ class _RecentsPageViewState extends State<RecentsPageView> {
               'Recent Conversations',
               style: TextStyle(
                 color: ColorTheme.primaryDark,
-                fontSize: 32,
+                fontSize: 24,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -77,7 +72,7 @@ class _RecentsPageViewState extends State<RecentsPageView> {
                         separatorBuilder: (context, index) => const SizedBox(height: 12),
                         itemBuilder: (context, index) {
                           final chat = recentChats[index];
-                          return _buildRecentChatTile(chat);
+                          return _buildRecentChatTile(context, chat);
                         },
                       );
                     },
@@ -88,7 +83,7 @@ class _RecentsPageViewState extends State<RecentsPageView> {
     );
   }
 
-  Widget _buildRecentChatTile(Map<String, dynamic> chat) {
+  Widget _buildRecentChatTile(BuildContext context, Map<String, dynamic> chat) {
     final isGroup = chat['isGroup'] == true;
     final otherUser = chat['otherUser'] as Map<String, dynamic>? ?? {};
     final lastMessage = chat['lastMessage'] ?? '';

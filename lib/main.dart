@@ -106,24 +106,19 @@ class MyApp extends StatelessWidget {
   }
 }
 
-class InitialWrapper extends StatefulWidget {
+class InitialWrapper extends StatelessWidget {
   const InitialWrapper({super.key});
 
-  @override
-  State<InitialWrapper> createState() => _InitialWrapperState();
-}
-
-class _InitialWrapperState extends State<InitialWrapper> {
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<bool>(
       future: AuthService.instance.isProfileComplete(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return  Scaffold(
-            body:  Container(
+          return Scaffold(
+            body: Container(
               decoration: const BoxDecoration(
-                color: const Color(0xFFADADAD),
+                color: Color(0xFFADADAD),
               ),
               child: Center(
                 child: Image.asset("assets/backgrounded_logo.png")
