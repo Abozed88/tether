@@ -1,0 +1,84 @@
+💬 Chat Features
+
+Tether provides a complete messaging experience with multiple tools for managing and interacting with messages directly inside conversations.
+
+✉️ Send Messages
+
+- Send text messages in real time.
+- Messages are displayed directly inside the conversation.
+- Each message includes its timestamp.
+- Messages are synchronized within the conversation.
+- Supports both private and group conversations.
+
+😀 Message Reactions
+
+- Users can react to messages directly from the chat.
+- Multiple reactions are available:
+  - 👍 Like
+  - ❤️ Love
+  - 😂 Laugh
+  - 😢 Sad
+- Reactions are displayed directly on the corresponding message.
+- Users can use reactions as a quick alternative to sending a separate message.
+
+↩️ Reply to Messages
+
+- Users can reply directly to a specific message.
+- The original message is displayed as part of the reply.
+- This makes it easy to understand which message is being answered.
+- Reply functionality is available in conversations without leaving the chat.
+- Useful for maintaining context in active conversations and group chats.
+
+🗑️ Delete Messages
+
+- Users can delete messages directly from the chat.
+- The delete action is accessible from the message options.
+- A confirmation step can be displayed before deleting a message.
+- Once deleted, the message is removed from the conversation according to the application's deletion behavior.
+
+🌍 Message Translation
+
+- Messages can be translated directly from the chat.
+- Users can translate a message without leaving the conversation.
+- The translated text is displayed alongside or below the original message.
+- Translation supports multilingual communication between users.
+- The feature can be used in both private and group conversations.
+
+🔄 Change Translation Language
+
+- Users can choose their preferred translation language.
+- The translation language can be changed directly from the translation interface.
+- Users can switch between the available languages.
+- Messages can then be translated into the newly selected language.
+
+🔐 Secure Messaging
+
+- Conversations use end-to-end encryption.
+- Messages are protected during communication between users.
+- Private and group conversations are designed with security and privacy in mind.
+
+🟢 Online Status
+
+- Users can see whether another user is currently online, offline or typing.
+- Online status is displayed within the conversation interface.
+- This provides an indication of the availability of the other participant.
+
+👥 Group Chat Support
+
+The same core messaging functionality is available inside group conversations:
+
+- Send messages
+- React to messages
+- Reply to messages
+- Delete messages
+- Translate messages
+- Change translation language
+- View group members
+- Add new members
+- Leave the group
+
+🔁 Demonstration Flow
+
+Open Chat → Send Message → React to Message → Reply to Message → Translate Message → Change Translation Language → Translate Again → Open Message Options → Delete Message
+
+This workflow demonstrates the main interaction and message-management features available directly inside Tether conversations.
