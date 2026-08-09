@@ -533,6 +533,7 @@ class _ChatViewState extends State<ChatView> {
                       final isMe = message.user.id == _currentUser.id;
                       final messageId = message.customProperties?['messageId'];
                       final reactions = message.customProperties?['reactions'] as Map<dynamic, dynamic>? ?? {};
+                      final isDeleted = message.customProperties?['isDeleted'] == true;
                       
                       final reactionCounts = <String, int>{};
                       reactions.values.forEach((emoji) {
@@ -540,7 +541,9 @@ class _ChatViewState extends State<ChatView> {
                       });
 
                       final decoration = BoxDecoration(
-                        color: isMe ? ColorTheme.primaryDark : const Color(0xFFC4B6A6),
+                        color: isDeleted 
+                            ? (isMe ? ColorTheme.primaryDark.withValues(alpha: 0.5) : const Color(0xFFC4B6A6).withValues(alpha: 0.5))
+                            : (isMe ? ColorTheme.primaryDark : const Color(0xFFC4B6A6)),
                         borderRadius: BorderRadius.only(
                           topLeft: const Radius.circular(12),
                           topRight: const Radius.circular(12),
@@ -555,50 +558,60 @@ class _ChatViewState extends State<ChatView> {
                           mainAxisAlignment: isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                Container(
-                                  constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.7),
-                                  decoration: decoration,
-                                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                                  child: Column(
-                                    crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-                                    children: [
-                                      if (message.replyTo != null) _buildReplyInBubble(message.replyTo!, isMe),
-                                      Text(
-                                        message.text,
-                                        style: TextStyle(color: isMe ? Colors.white : Colors.black87, fontSize: 16, height: 1.4),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        intl.DateFormat.jm().format(message.createdAt),
-                                        style: TextStyle(
-                                          color: isMe ? Colors.white70 : Colors.black54,
-                                          fontSize: 10,
+                            GestureDetector(
+                              onLongPress: () => _showActionMenu(context, message),
+                              child: Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Container(
+                                    constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.7),
+                                    decoration: decoration,
+                                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                                    child: Column(
+                                      crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                                      children: [
+                                        if (message.replyTo != null && !isDeleted) _buildReplyInBubble(message.replyTo!, isMe),
+                                        Text(
+                                          message.text,
+                                          style: TextStyle(
+                                            color: isMe ? Colors.white : Colors.black87, 
+                                            fontSize: 16, 
+                                            height: 1.4,
+                                            fontStyle: isDeleted ? FontStyle.italic : FontStyle.normal,
+                                          ),
                                         ),
-                                      ),
-                                      if (_enableTranslate) () {
-                                        final mId = message.createdAt.toIso8601String() + message.text;
-                                        final translation = _translations[mId];
-                                        if (translation != null) {
-                                          return _buildTranslationInBubble(translation, isMe);
-                                        }
-                                        return const SizedBox.shrink();
-                                      }(),
-                                    ],
+                                        if (!isDeleted) ...[
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            intl.DateFormat.jm().format(message.createdAt),
+                                            style: TextStyle(
+                                              color: isMe ? Colors.white70 : Colors.black54,
+                                              fontSize: 10,
+                                            ),
+                                          ),
+                                        ],
+                                        if (_enableTranslate && !isDeleted) () {
+                                          final mId = message.createdAt.toIso8601String() + message.text;
+                                          final translation = _translations[mId];
+                                          if (translation != null) {
+                                            return _buildTranslationInBubble(translation, isMe);
+                                          }
+                                          return const SizedBox.shrink();
+                                        }(),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                if (reactionCounts.isNotEmpty) _buildReactionBadge(reactionCounts, isMe),
-                              ],
+                                  if (reactionCounts.isNotEmpty && !isDeleted) _buildReactionBadge(reactionCounts, isMe),
+                                ],
+                              ),
                             ),
-                            if (!isMe) _buildReactionButton(messageId, reactions),
+                            if (!isMe && !isDeleted) _buildReactionButton(messageId, reactions),
                           ],
                         ),
                       );
                     },
                     onLongPressMessage: (message) {
-                      setState(() => _replyMessage = message);
+                      _showActionMenu(context, message);
                     },
                   ),
                   messageListOptions: MessageListOptions(
@@ -830,6 +843,82 @@ class _ChatViewState extends State<ChatView> {
                 _replyMessage = null;
               });
             },
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showActionMenu(BuildContext context, ChatMessage message) {
+    final isMe = message.user.id == _currentUser.id;
+    final isDeleted = message.customProperties?['isDeleted'] == true;
+    
+    if (isDeleted) return;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: ColorTheme.backgroundColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.reply, color: ColorTheme.primaryDark),
+              title: const Text('Reply'),
+              onTap: () {
+                Navigator.pop(context);
+                setState(() => _replyMessage = message);
+              },
+            ),
+            if (isMe)
+              ListTile(
+                leading: const Icon(Icons.delete_outline, color: Colors.red),
+                title: const Text('Delete', style: TextStyle(color: Colors.red)),
+                onTap: () {
+                  Navigator.pop(context);
+                  _showDeleteConfirmation(message);
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showDeleteConfirmation(ChatMessage message) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: ColorTheme.backgroundColor,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Delete Message?', style: TextStyle(color: ColorTheme.primaryDark, fontWeight: FontWeight.bold)),
+        content: const Text('This will delete the message for everyone in this chat.', style: TextStyle(color: ColorTheme.textSecondary)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('CANCEL', style: TextStyle(color: ColorTheme.textSecondary)),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              final messageId = message.customProperties?['messageId'];
+              if (messageId != null) {
+                try {
+                  await ChatService.instance.deleteMessage(_chatId, messageId);
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Failed to delete: $e')),
+                    );
+                  }
+                }
+              }
+            },
+            child: const Text('DELETE', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
           ),
         ],
       ),

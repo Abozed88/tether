@@ -112,6 +112,7 @@ class ChatService {
           ...(message.customProperties ?? {}),
           'messageId': doc.id,
           'reactions': data['reactions'] ?? {},
+          'isDeleted': data['isDeleted'] ?? false,
         };
         return message;
       }).toList();
@@ -264,6 +265,7 @@ class ChatService {
           ...(message.customProperties ?? {}),
           'messageId': doc.id,
           'reactions': data['reactions'] ?? {},
+          'isDeleted': data['isDeleted'] ?? false,
         };
         return message;
       }).toList();
@@ -346,6 +348,34 @@ class ChatService {
     }
 
     await docRef.update({'reactions': reactions});
+  }
+
+  /// Delete a message (Soft Delete)
+  Future<void> deleteMessage(String chatId, String messageId) async {
+    await _firestore
+        .collection('chats')
+        .doc(chatId)
+        .collection('messages')
+        .doc(messageId)
+        .update({
+      'text': 'This message was deleted',
+      'isDeleted': true,
+      'reactions': {}, // Clear reactions
+    });
+  }
+
+  /// Delete a group message (Soft Delete)
+  Future<void> deleteGroupMessage(String groupId, String messageId) async {
+    await _firestore
+        .collection('groups')
+        .doc(groupId)
+        .collection('messages')
+        .doc(messageId)
+        .update({
+      'text': 'This message was deleted',
+      'isDeleted': true,
+      'reactions': {}, // Clear reactions
+    });
   }
 
   /// Get all recent conversations (1v1 and groups)
