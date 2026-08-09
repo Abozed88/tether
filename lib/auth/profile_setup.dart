@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fire_course/app/home.dart';
 import 'package:fire_course/auth/auth_service.dart';
+import 'package:fire_course/auth/login.dart';
 import 'package:fire_course/theme/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -225,6 +226,24 @@ class _ProfileSetupState extends State<ProfileSetup> {
             fontWeight: FontWeight.bold,
             fontSize: 24,
           ),
+        ),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: ColorTheme.primaryDark),
+          onPressed: () async {
+            final scaffoldMessenger = ScaffoldMessenger.of(context);
+            try {
+              await AuthService.instance.deleteCurrentUser();
+              if (mounted) {
+                Navigator.push(context, MaterialPageRoute(builder: (context) => AuthView()));
+              }
+            } catch (e) {
+              if (mounted) {
+                scaffoldMessenger.showSnackBar(
+                  SnackBar(content: Text('Failed to cancel setup: $e')),
+                );
+              }
+            }
+          },
         ),
         actions: [
           Padding(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fire_course/notifications/notification_service.dart';
@@ -39,7 +41,8 @@ class AuthService {
     return prefs.getBool(_kProfileCompleteKey) ?? false;
   }
 
-  Future<User?> authenticateWithEmail(String email, String password) async {
+  /// Sign in with email and password
+  Future<User?> signInWithEmail(String email, String password) async {
     try {
       UserCredential cred = await _auth.signInWithEmailAndPassword(email: email, password: password);
       if (cred.user != null) {
@@ -47,21 +50,58 @@ class AuthService {
         await syncFCMToken();
       }
       return cred.user;
-    } on FirebaseAuthException catch (e) {
-      if (e.code == 'user-not-found' || e.code == 'invalid-credential') {
-        try {
-          UserCredential newCred = await _auth.createUserWithEmailAndPassword(email: email, password: password);
-          if (newCred.user != null) {
-            await syncFCMToken();
-          }
-          return newCred.user;
-        } on FirebaseAuthException catch (signUpError) {
-          if (signUpError.code == 'email-already-in-use') {
-            throw 'Wrong password for this account. Please try again.';
-          }
-          rethrow;
-        }
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// Sign up with email and password
+  Future<User?> signUpWithEmail(String email, String password) async {
+    try {
+      UserCredential newCred = await _auth.createUserWithEmailAndPassword(email: email, password: password);
+      if (newCred.user != null) {
+        await syncFCMToken();
       }
+      return newCred.user;
+    } on FirebaseAuthException catch (signUpError) {
+      if (signUpError.code == 'email-already-in-use') {
+        throw 'Wrong password for this account. Please try again.';
+      }
+      rethrow;
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// Delete current user from Auth and Firestore
+  Future<void> deleteCurrentUser() async {
+    final user = _auth.currentUser;
+    if (user == null) return;
+
+    try {
+      final uid = user.uid;
+      
+      // Get profile to find username for deletion
+      final profile = await getUserProfile(uid);
+      
+      final batch = _firestore.batch();
+      
+      // Delete user document
+      batch.delete(_firestore.collection('users').doc(uid));
+      
+      // Delete username document if exists
+      if (profile != null && profile['username'] != null) {
+        batch.delete(_firestore.collection('usernames').doc(profile['username'].toString().toLowerCase()));
+      }
+      
+      await batch.commit();
+      
+      // Delete from Auth
+      await user.delete();
+      _profile = null;
+    } catch (e) {
+      // If re-authentication is required, we might fail here, but sign out anyway
+      await signOut();
       rethrow;
     }
   }
@@ -157,22 +197,79 @@ class AuthService {
     }
   }
 
-  /// Search users by username prefix
+  /// Search users by username prefix, filtering out users who have blocked the current user
+  /// This stream automatically refreshes when blocking status changes
   Stream<List<Map<String, dynamic>>> searchUsers(String query) {
     if (query.isEmpty) {
       return Stream.value([]);
     }
 
+    final currentUserUid = currentUser?.uid;
+    if (currentUserUid == null) return Stream.value([]);
+
     final lowercaseQuery = query.toLowerCase();
-    return _firestore
+    
+    final usersStream = _firestore
         .collection('users')
         .where('username', isGreaterThanOrEqualTo: lowercaseQuery)
         .where('username', isLessThanOrEqualTo: '$lowercaseQuery\uf8ff')
-        .limit(10)
-        .snapshots()
-        .map((snapshot) {
-      return snapshot.docs.map((doc) => doc.data()).toList();
-    });
+        .limit(20)
+        .snapshots();
+
+    final blockedByMeStream = _firestore
+        .collection('users')
+        .doc(currentUserUid)
+        .collection('blockedUsers')
+        .snapshots();
+
+    final blockedByOthersStream = _firestore
+        .collection('users')
+        .doc(currentUserUid)
+        .collection('blockedBy')
+        .snapshots();
+
+    final controller = StreamController<List<Map<String, dynamic>>>();
+    
+    QuerySnapshot? lastUsers;
+    QuerySnapshot? lastBlockedByMe;
+    QuerySnapshot? lastBlockedByOthers;
+
+    void emitMerged() async {
+      if (lastUsers == null || lastBlockedByMe == null || lastBlockedByOthers == null) return;
+
+      final blockedByMeIds = lastBlockedByMe!.docs.map((doc) => doc.id).toSet();
+      final blockedByOthersIds = lastBlockedByOthers!.docs.map((doc) => doc.id).toSet();
+
+      final List<Map<String, dynamic>> results = [];
+      for (var doc in lastUsers!.docs) {
+        final data = doc.data() as Map<String, dynamic>?;
+        if (data == null) continue;
+        
+        final uid = data['uid'] ?? '';
+        
+        if (uid != currentUserUid && !blockedByOthersIds.contains(uid)) {
+          results.add({
+            ...data,
+            'isBlocked': blockedByMeIds.contains(uid),
+          });
+        }
+      }
+      if (!controller.isClosed) {
+        controller.add(results);
+      }
+    }
+
+    final sub1 = usersStream.listen((s) { lastUsers = s; emitMerged(); });
+    final sub2 = blockedByMeStream.listen((s) { lastBlockedByMe = s; emitMerged(); });
+    final sub3 = blockedByOthersStream.listen((s) { lastBlockedByOthers = s; emitMerged(); });
+
+    controller.onCancel = () {
+      sub1.cancel();
+      sub2.cancel();
+      sub3.cancel();
+    };
+
+    return controller.stream;
   }
 
   /// Legacy method kept for compatibility or updated to use getUserProfile
@@ -210,6 +307,18 @@ class AuthService {
     if (user.uid == contactUid) throw 'You cannot add yourself as a contact';
 
     try {
+      // Check if we are blocked by the user
+      final blockedByDoc = await _firestore
+          .collection('users')
+          .doc(user.uid)
+          .collection('blockedBy')
+          .doc(contactUid)
+          .get();
+      
+      if (blockedByDoc.exists) {
+        throw 'Cannot add this user to contacts';
+      }
+
       await _firestore
           .collection('users')
           .doc(user.uid)
@@ -224,54 +333,132 @@ class AuthService {
     }
   }
 
-  /// Check if a user is already a contact
-  Future<bool> isContact(String contactUid) async {
+  /// Block a user
+  Future<void> blockUser(String targetUid) async {
     final user = currentUser;
-    if (user == null) return false;
-
-    try {
-      final doc = await _firestore
-          .collection('users')
-          .doc(user.uid)
-          .collection('contacts')
-          .doc(contactUid)
-          .get();
-      return doc.exists;
-    } catch (e) {
-      return false;
-    }
+    if (user == null) throw 'User not authenticated';
+    
+    final batch = _firestore.batch();
+    
+    // Add to current user's blockedUsers
+    batch.set(_firestore.collection('users').doc(user.uid).collection('blockedUsers').doc(targetUid), {
+      'blockedAt': FieldValue.serverTimestamp(),
+    });
+    
+    // Add to target user's blockedBy
+    batch.set(_firestore.collection('users').doc(targetUid).collection('blockedBy').doc(user.uid), {
+      'blockedAt': FieldValue.serverTimestamp(),
+    });
+    
+    await batch.commit();
   }
 
-  /// Get contacts for the current user
+  /// Unblock a user
+  Future<void> unblockUser(String targetUid) async {
+    final user = currentUser;
+    if (user == null) throw 'User not authenticated';
+    
+    final batch = _firestore.batch();
+    
+    // Remove from current user's blockedUsers
+    batch.delete(_firestore.collection('users').doc(user.uid).collection('blockedUsers').doc(targetUid));
+    
+    // Remove from target user's blockedBy
+    batch.delete(_firestore.collection('users').doc(targetUid).collection('blockedBy').doc(user.uid));
+    
+    await batch.commit();
+  }
+
+  /// Check if a user is blocked by the current user
+  Stream<bool> isUserBlocked(String targetUid) {
+    final user = currentUser;
+    if (user == null) return Stream.value(false);
+    
+    return _firestore
+        .collection('users')
+        .doc(user.uid)
+        .collection('blockedUsers')
+        .doc(targetUid)
+        .snapshots()
+        .map((snapshot) => snapshot.exists);
+  }
+
+  /// Get contacts for the current user, filtering out those who blocked us
+  /// This stream automatically refreshes when blocking status changes
   Stream<List<Map<String, dynamic>>> getContacts() {
     final user = currentUser;
     if (user == null) return Stream.value([]);
 
-    return _firestore
+    final contactsStream = _firestore
         .collection('users')
         .doc(user.uid)
         .collection('contacts')
-        .snapshots()
-        .asyncMap((snapshot) async {
+        .snapshots();
+
+    final blockedByMeStream = _firestore
+        .collection('users')
+        .doc(user.uid)
+        .collection('blockedUsers')
+        .snapshots();
+
+    final blockedByOthersStream = _firestore
+        .collection('users')
+        .doc(user.uid)
+        .collection('blockedBy')
+        .snapshots();
+
+    final controller = StreamController<List<Map<String, dynamic>>>();
+    
+    QuerySnapshot? lastContacts;
+    QuerySnapshot? lastBlockedByMe;
+    QuerySnapshot? lastBlockedByOthers;
+
+    void emitMerged() async {
+      if (lastContacts == null || lastBlockedByMe == null || lastBlockedByOthers == null) return;
+
+      final blockedByMeIds = lastBlockedByMe!.docs.map((doc) => doc.id).toSet();
+      final blockedByOthersIds = lastBlockedByOthers!.docs.map((doc) => doc.id).toSet();
+
       final List<Map<String, dynamic>> contacts = [];
-      for (var doc in snapshot.docs) {
+      for (var doc in lastContacts!.docs) {
         final contactUid = doc.id;
+        
+        if (blockedByOthersIds.contains(contactUid)) continue;
+
         final profileDoc = await _firestore.collection('users').doc(contactUid).get();
         if (profileDoc.exists) {
           final data = profileDoc.data();
           if (data != null) {
-            contacts.add(data);
+            contacts.add({
+              ...data,
+              'isBlocked': blockedByMeIds.contains(contactUid),
+            });
           }
         }
       }
-      // Sort contacts alphabetically by displayName
+      
       contacts.sort((a, b) {
         final nameA = (a['displayName'] ?? '').toString().toLowerCase();
         final nameB = (b['displayName'] ?? '').toString().toLowerCase();
         return nameA.compareTo(nameB);
       });
-      return contacts;
-    });
+
+      if (!controller.isClosed) {
+        controller.add(contacts);
+      }
+    }
+
+    final sub1 = contactsStream.listen((s) { lastContacts = s; emitMerged(); });
+    final sub2 = blockedByMeStream.listen((s) { lastBlockedByMe = s; emitMerged(); });
+    final sub3 = blockedByOthersStream.listen((s) { lastBlockedByOthers = s; emitMerged(); });
+
+    controller.onCancel = () {
+      sub1.cancel();
+      sub2.cancel();
+      sub3.cancel();
+    };
+
+    return controller.stream;
   }
 
   /// Send password reset email

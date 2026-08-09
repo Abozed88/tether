@@ -75,21 +75,76 @@ class _AuthViewState extends State<AuthView> {
 
   void _handleContinue() async {
     setState(() => _isLoading = true);
+    final email = _emailController.text.trim();
+    final password = _passwordController.text.trim();
+
     try {
-      final user = await AuthService.instance.authenticateWithEmail(
-        _emailController.text.trim(),
-        _passwordController.text.trim(),
-      );
+      final user = await AuthService.instance.signInWithEmail(email, password);
       await _handleAuthResult(user);
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'user-not-found' || e.code == 'invalid-credential') {
+        if (mounted) {
+          final shouldCreate = await _showNewAccountDialog(context);
+          if (shouldCreate == true) {
+            try {
+              final user = await AuthService.instance.signUpWithEmail(email, password);
+              await _handleAuthResult(user);
+            } catch (signUpError) {
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(signUpError.toString())),
+                );
+              }
+            }
+          }
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Authentication failed: ${e.message}')),
+          );
+        }
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Authentication failed: ${e.toString()}')),
+          SnackBar(content: Text('Error: ${e.toString()}')),
         );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  Future<bool?> _showNewAccountDialog(BuildContext context) {
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: ColorTheme.backgroundColor,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Account Not Found',
+          style: TextStyle(color: ColorTheme.primaryDark, fontWeight: FontWeight.bold),
+        ),
+        content: const Text(
+          'No existing account found with these credentials. Should we create a new account for you?',
+          style: TextStyle(color: ColorTheme.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('NO', style: TextStyle(color: ColorTheme.textSecondary)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text(
+              'YES',
+              style: TextStyle(color: ColorTheme.primaryDark, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   void _handleGoogleSignIn() async {

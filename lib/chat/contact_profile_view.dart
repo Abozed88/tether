@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fire_course/auth/auth_service.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -66,6 +67,33 @@ class ContactProfileView extends StatelessWidget {
                       label: 'Birthday',
                       value: birthdayStr,
                     ),
+                    const SizedBox(height: 32),
+                    StreamBuilder<bool>(
+                      stream: AuthService.instance.isUserBlocked(_contactUser['uid']),
+                      builder: (context, snapshot) {
+                        final isBlocked = snapshot.data ?? false;
+                        return SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: () => _showBlockConfirmation(context, isBlocked),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: isBlocked ? Colors.white : Colors.red.withValues(alpha: 0.1),
+                              foregroundColor: Colors.red,
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                side: BorderSide(color: Colors.red.withValues(alpha: 0.5)),
+                              ),
+                            ),
+                            child: Text(
+                              isBlocked ? 'UNBLOCK CONTACT' : 'BLOCK CONTACT',
+                              style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.2),
+                            ),
+                          ),
+                        );
+                      }
+                    ),
                   ],
                 ),
               ),
@@ -73,6 +101,48 @@ class ContactProfileView extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  void _showBlockConfirmation(BuildContext context, bool isBlocked) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(isBlocked ? 'Unblock Contact?' : 'Block Contact?'),
+        content: Text(
+          isBlocked
+              ? 'Are you sure you want to unblock ${_contactUser['displayName']}?'
+              : 'Blocked contacts will no longer be able to message you. You will still see them in your contacts list as blocked.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('CANCEL', style: TextStyle(color: ColorTheme.textSecondary)),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              try {
+                if (isBlocked) {
+                  await AuthService.instance.unblockUser(_contactUser['uid']);
+                } else {
+                  await AuthService.instance.blockUser(_contactUser['uid']);
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Error: $e')),
+                  );
+                }
+              }
+            },
+            child: Text(
+              isBlocked ? 'UNBLOCK' : 'BLOCK',
+              style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -345,12 +345,6 @@ class _GroupChatViewState extends State<GroupChatView> {
             ],
           ),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.more_vert, color: ColorTheme.primaryDark),
-            onPressed: () {},
-          ),
-        ],
         toolbarHeight: 90,
       ),
       body: StreamBuilder<List<ChatMessage>>(
@@ -440,6 +434,14 @@ class _GroupChatViewState extends State<GroupChatView> {
                                       Text(
                                         message.text,
                                         style: TextStyle(color: isMe ? Colors.white : Colors.black87, fontSize: 16, height: 1.4),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        intl.DateFormat.jm().format(message.createdAt),
+                                        style: TextStyle(
+                                          color: isMe ? Colors.white70 : Colors.black54,
+                                          fontSize: 10,
+                                        ),
                                       ),
                                       if (_enableTranslate) () {
                                         final mId = message.createdAt.toIso8601String() + message.text;
@@ -537,7 +539,14 @@ class _GroupChatViewState extends State<GroupChatView> {
                         children: [
                           IconButton(
                             icon: const Icon(Icons.attach_file, color: Colors.grey, size: 22),
-                            onPressed: () {},
+                            onPressed: () {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('not available right now coming soon'),
+                                  duration: Duration(seconds: 2),
+                                ),
+                              );
+                            },
                           ),
                           IconButton(
                             icon: Icon(

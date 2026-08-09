@@ -321,7 +321,7 @@ class _GroupDetailsViewState extends State<GroupDetailsView> {
                   future: _fetchMembers(memberUids),
                   builder: (context, memberSnapshot) {
                     if (memberSnapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(child: CircularProgressIndicator());
+                      return const Center(child: CircularProgressIndicator(color: ColorTheme.primaryDark,));
                     }
                     final members = memberSnapshot.data ?? [];
                     return ListView.separated(
@@ -412,6 +412,7 @@ class _GroupDetailsViewState extends State<GroupDetailsView> {
                   ),
                 ),
               ),
+              SizedBox(height: 40,)
             ],
           );
         },

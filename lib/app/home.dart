@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fire_course/auth/auth_service.dart';
 import 'package:fire_course/auth/login.dart';
 import 'package:fire_course/app/contacts_page_view.dart';

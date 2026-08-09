@@ -128,24 +128,49 @@ class ChatService {
     }
   }
 
-  /// Get recent chats for a user
+  /// Get recent chats for a user, filtering out users who have blocked the current user
+  /// This stream automatically refreshes when blocking status changes
   Stream<List<Map<String, dynamic>>> getRecentChats(String uid) {
-    return _firestore
+    final chatsStream = _firestore
         .collection('chats')
         .where('participants', arrayContains: uid)
         .orderBy('lastMessageAt', descending: true)
-        .snapshots()
-        .asyncMap((snapshot) async {
+        .snapshots();
+
+    final blockedByMeStream = _firestore
+        .collection('users')
+        .doc(uid)
+        .collection('blockedUsers')
+        .snapshots();
+
+    final blockedByOthersStream = _firestore
+        .collection('users')
+        .doc(uid)
+        .collection('blockedBy')
+        .snapshots();
+
+    final controller = StreamController<List<Map<String, dynamic>>>();
+    
+    QuerySnapshot? lastChats;
+    QuerySnapshot? lastBlockedByMe;
+    QuerySnapshot? lastBlockedByOthers;
+
+    void emitMerged() async {
+      if (lastChats == null || lastBlockedByMe == null || lastBlockedByOthers == null) return;
+
+      final blockedByMeIds = lastBlockedByMe!.docs.map((doc) => doc.id).toSet();
+      final blockedByOthersIds = lastBlockedByOthers!.docs.map((doc) => doc.id).toSet();
+
       final List<Map<String, dynamic>> recentChats = [];
-      for (var doc in snapshot.docs) {
-        final data = doc.data();
+      for (var doc in lastChats!.docs) {
+        final data = doc.data() as Map<String, dynamic>;
         final participants = List<String>.from(data['participants'] ?? []);
         final otherUid = participants.firstWhere((id) => id != uid, orElse: () => '');
 
-        if (otherUid.isNotEmpty) {
+        if (otherUid.isNotEmpty && !blockedByOthersIds.contains(otherUid)) {
           final userDoc = await _firestore.collection('users').doc(otherUid).get();
-          if (userDoc.exists) {
-            final userData = userDoc.data();
+          final userData = userDoc.data();
+          if (userDoc.exists && userData != null) {
             // Decrypt last message
             String decryptedLastMessage = data['lastMessage'] ?? '';
             if (decryptedLastMessage.isNotEmpty) {
@@ -157,12 +182,27 @@ class ChatService {
               'lastMessage': decryptedLastMessage,
               'chatId': doc.id,
               'otherUser': userData,
+              'isBlocked': blockedByMeIds.contains(otherUid),
             });
           }
         }
       }
-      return recentChats;
-    });
+      if (!controller.isClosed) {
+        controller.add(recentChats);
+      }
+    }
+
+    final sub1 = chatsStream.listen((s) { lastChats = s; emitMerged(); });
+    final sub2 = blockedByMeStream.listen((s) { lastBlockedByMe = s; emitMerged(); });
+    final sub3 = blockedByOthersStream.listen((s) { lastBlockedByOthers = s; emitMerged(); });
+
+    controller.onCancel = () {
+      sub1.cancel();
+      sub2.cancel();
+      sub3.cancel();
+    };
+
+    return controller.stream;
   }
 
   /// Create a new group

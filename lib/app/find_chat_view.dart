@@ -140,106 +140,127 @@ class _FindChatViewState extends State<FindChatView> {
     final displayName = user['displayName'] ?? 'Tether User';
     final username = user['username'] ?? '';
     final photoUrl = user['photoUrl'] as String?;
+    final isBlocked = user['isBlocked'] ?? false;
 
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: ColorTheme.inputBorder.withValues(alpha: 0.5)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: ColorTheme.cardColor,
-              borderRadius: BorderRadius.circular(16),
+    return Opacity(
+      opacity: isBlocked ? 0.6 : 1.0,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: ColorTheme.inputBorder.withValues(alpha: 0.5)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.02),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
-            child: photoUrl != null && photoUrl.isNotEmpty
-                ? ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: photoUrl.startsWith('assets/') 
-                        ? Image.asset(photoUrl, fit: BoxFit.cover)
-                        : Image.network(photoUrl, fit: BoxFit.cover),
-                  )
-                : const Icon(Icons.person, color: ColorTheme.primaryDark, size: 32),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  displayName,
-                  style: const TextStyle(
-                    color: ColorTheme.primaryDark,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: ColorTheme.cardColor,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: photoUrl != null && photoUrl.isNotEmpty
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: photoUrl.startsWith('assets/') 
+                          ? Image.asset(photoUrl, fit: BoxFit.cover)
+                          : Image.network(photoUrl, fit: BoxFit.cover),
+                    )
+                  : const Icon(Icons.person, color: ColorTheme.primaryDark, size: 32),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        displayName,
+                        style: const TextStyle(
+                          color: ColorTheme.primaryDark,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      if (isBlocked) ...[
+                        const SizedBox(width: 8),
+                        const Text(
+                          'Blocked',
+                          style: TextStyle(
+                            color: Colors.red,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                ),
-                Text(
-                  '@$username',
-                  style: TextStyle(
-                    color: ColorTheme.textSecondary.withValues(alpha: 0.7),
-                    fontSize: 14,
+                  Text(
+                    '@$username',
+                    style: TextStyle(
+                      color: ColorTheme.textSecondary.withValues(alpha: 0.7),
+                      fontSize: 14,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          Container(
-            decoration: BoxDecoration(
-              color: ColorTheme.primaryDark,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: IconButton(
-              icon: const Icon(Icons.chat_bubble_outline, color: Colors.white, size: 20),
-              onPressed: () {
-                Navigator.of(context).push(MaterialPageRoute(builder: (context) => ChatView(currentChat: user)));
-              },
-            ),
-          ),
-          if (user['uid'] != AuthService.instance.currentUser?.uid) ...[
-            const SizedBox(width: 8),
             Container(
               decoration: BoxDecoration(
-                color: ColorTheme.primaryDark,
+                color: isBlocked ? Colors.grey : ColorTheme.primaryDark,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: IconButton(
-                icon: const Icon(Icons.add_outlined, color: Colors.white, size: 20),
-                onPressed: () async {
-                  try {
-                    await AuthService.instance.addContact(user['uid']);
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('${user['displayName'] ?? 'User'} added to contacts'),
-                          backgroundColor: ColorTheme.primaryDark,
-                        ),
-                      );
-                    }
-                  } catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Error: $e')),
-                      );
-                    }
-                  }
-                },
+                icon: const Icon(Icons.chat_bubble_outline, color: Colors.white, size: 20),
+                onPressed: isBlocked
+                    ? null
+                    : () {
+                        Navigator.of(context).push(MaterialPageRoute(builder: (context) => ChatView(currentChat: user)));
+                      },
               ),
             ),
+            if (user['uid'] != AuthService.instance.currentUser?.uid && !isBlocked) ...[
+              const SizedBox(width: 8),
+              Container(
+                decoration: BoxDecoration(
+                  color: ColorTheme.primaryDark,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: IconButton(
+                  icon: const Icon(Icons.add_outlined, color: Colors.white, size: 20),
+                  onPressed: () async {
+                    try {
+                      await AuthService.instance.addContact(user['uid']);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('${user['displayName'] ?? 'User'} added to contacts'),
+                            backgroundColor: ColorTheme.primaryDark,
+                          ),
+                        );
+                      }
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Error: $e')),
+                        );
+                      }
+                    }
+                  },
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

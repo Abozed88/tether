@@ -139,7 +139,7 @@ class _CreateGroupState extends State<CreateGroup> {
                           stream: _contactsStream,
                           builder: (context, snapshot) {
                             if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
-                              return const Center(child: CircularProgressIndicator());
+                              return const Center(child: CircularProgressIndicator(color: ColorTheme.primaryDark));
                             }
                             var contacts = snapshot.data ?? [];
                             final query = _searchController.text.trim().toLowerCase();
