@@ -1,4 +1,0 @@
-- [x] Add password visibility toggle in `AuthView`
-- [x] Add Tether AI Floating Action Button in `HomePage`
-- [x] Add search bar and filtering in `ContactsPageView`
-- [x] Verify all changes
