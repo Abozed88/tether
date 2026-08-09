@@ -1,0 +1,47 @@
+🤖 Tether AI Agent & Translation
+
+Tether includes an integrated AI Agent that allows users to interact with an AI assistant directly inside the application, with built-in multilingual support and translation capabilities.
+
+🤖 AI Agent
+
+- Dedicated AI Agent integrated into the application.
+- Users can access the AI Agent directly from the application interface.
+- Users can send natural-language questions and requests to the AI.
+- The AI processes the user's input and generates a relevant response.
+- Responses are displayed directly inside the AI conversation.
+- Users can continue the conversation through multiple messages.
+- The AI conversation maintains the context of the ongoing interaction.
+- The AI Agent is powered by Google Gemini.
+- The AI interface follows the same overall design language as the Tether messaging experience.
+
+💬 AI Conversation
+
+- Dedicated AI chat interface.
+- Send text prompts to the AI.
+- Receive AI-generated responses.
+- View previous messages within the current AI conversation.
+- Continue asking follow-up questions.
+- Clear and easy-to-read conversation layout.
+- AI responses are visually distinguished from user messages.
+
+🌍 AI Message Translation
+
+- AI responses can be translated directly inside the AI conversation.
+- Users can translate an AI-generated response without leaving the chat.
+- The translation is displayed alongside the original AI response.
+- Translation allows users to interact with the AI regardless of their preferred language.
+- The same translation functionality used throughout Tether can be applied to AI responses.
+
+🔄 Change Translation Language
+
+- Users can select the language they want to translate the AI response into.
+- The translation language can be changed through the translation interface.
+- Users can switch between the available languages.
+- After selecting a different language, the AI response can be translated into the newly selected language.
+- This allows the AI Agent to support a multilingual user experience.
+
+🔁 Demonstration Flow
+
+Open AI Agent → Send a Prompt → Receive AI Response → Translate Response → Change Translation Language → Translate Again
+
+This demonstrates Tether's integration of AI-powered assistance with multilingual communication, allowing users to interact with the AI Agent and understand its responses in their preferred language.

@@ -1,0 +1,54 @@
+👥 Group Management, Private Chat & User Blocking
+
+Tether provides users with tools to manage group membership, leave groups, communicate privately, and control their interactions with other users through blocking and unblocking.
+
+👤 Add Members to an Existing Group
+
+- Users can open an existing group conversation.
+- Access the Group Details section.
+- Add new members from their existing contacts.
+- Search through contacts to find the desired user.
+- Select and add the user to the group.
+- Newly added members become part of the group conversation.
+
+🚪 Leave a Group
+
+- Users can access the Group Details section.
+- An option to Leave / Exit Group is available.
+- The user can confirm their decision to leave.
+- After leaving, the user is removed from the group's member list.
+- The group is no longer available as an active conversation for the user.
+
+💬 Private Chat
+
+- Users can open a one-to-one private conversation.
+- Private chats allow users to communicate directly with another user.
+- Users can send and receive messages in real time.
+- Private conversations support the application's messaging features.
+
+👤 User Profile
+
+- Users can open the profile of another user directly from the private conversation.
+- The profile displays the user's available information and avatar.
+- Profile actions allow the user to manage their interaction with that account.
+
+🚫 Block User
+
+- Users can block another user from their profile.
+- A confirmation step is displayed before blocking.
+- Once blocked, the user is added to the blocked users list.
+- Blocking prevents unwanted interaction with the selected user.
+
+🔓 Unblock User
+
+- A previously blocked user can be unblocked.
+- Users can access the blocked user's profile.
+- The Unblock option replaces the Block option.
+- After confirmation, the user is removed from the blocked state.
+- Communication with the user can be restored according to the application's messaging rules.
+
+🔁 Demonstration Flow
+
+Open Group → Group Details → Add New Member → Select Contact → Add Member → Leave Group → Open Private Chat → Open User Profile → Block User → Confirm Block → Unblock User → Confirm Unblock
+
+This workflow demonstrates Tether's group membership management, private communication, and user privacy controls.

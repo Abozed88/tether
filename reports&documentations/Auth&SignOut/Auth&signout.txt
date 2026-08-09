@@ -1,0 +1,55 @@
+🔐 Authentication & Account Management
+
+Tether provides a secure authentication system that allows users to create and access their accounts and securely manage their sessions.
+
+Sign Up & Login
+
+- User enters his credentials(email and password)
+
+- Firebase will check if his email is in firestore, if found it will check if password is matching: 
+	- if yes, he will be navigated directly to the home page
+	- else, he will be re-asked to enter his password
+	- if his email is not found at all, it will show an alert dialog to confirm if he really wants to create a new account, or he just miss-typed his email. 
+
+- New users will be navigated to profile setup page to set their: 
+	- 3D avatar	
+	- name,
+	- username,
+	- email(typed initially),
+	- password(typed initially),
+	- his native language for translation use
+	- his birthday
+
+Google Sign-In
+
+- Users can authenticate using their Google account.
+- Google authentication provides a quick and convenient alternative to email/password login.
+- After successful authentication, the user is redirected to the application.
+
+Forgot Password
+
+- A Forgot Password button is available on the login screen.
+- Users can enter their registered email address.
+- A password-reset email is sent to their email account.
+- The user can follow the email instructions to create a new password.
+- After resetting the password, the user can log in using the new credentials.
+
+Session Management
+
+- The application maintains the user's authenticated session.
+- Users remain signed in when reopening the application unless they explicitly sign out.
+- Authentication state determines whether the user should see the authentication screens or the main application.
+
+Sign Out
+
+- Users can sign out from their account through the Profile section.
+- A confirmation dialog is displayed before signing out.
+- Once confirmed, the current authentication session is terminated.
+- The user is redirected back to the authentication/login screen.
+- The account itself is not deleted; the user can sign in again using their credentials.
+
+🔒 Security
+
+- Authentication is handled through Firebase Authentication.
+- Passwords are not directly stored or managed by the application.
+- Authentication credentials and sessions are handled through Firebase's authentication system.

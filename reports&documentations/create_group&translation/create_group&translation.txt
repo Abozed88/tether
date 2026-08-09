@@ -1,0 +1,57 @@
+👥 Group Creation, Messaging & Translation
+
+Tether allows users to create group conversations, customize their group name, add members from their contacts, and communicate using built-in message translation.
+
+➕ Create a Group
+
+- Users can create a new group from the Contacts section.
+- The group creation interface allows the user to select multiple contacts.
+- Users can search through their contacts when selecting members.
+- Multiple users can be selected and added to the group.
+- The user can define a custom name for the group.
+- The group is created after selecting the desired members and confirming the creation.
+
+🏷️ Group Name
+
+- Users can assign a custom name to the group during creation.
+- The group name is displayed at the top of the group conversation.
+- The group name is also displayed in the Recents section.
+
+👥 Add Group Members
+
+- Members can be selected directly from the user's contacts.
+- Multiple contacts can be selected at the same time.
+- Selected members are added to the group conversation.
+- Users can access the group details to manage its members.
+- New members can be added to an existing group.
+
+💬 Group Messaging
+
+- Users can send text messages inside the group.
+- Messages are delivered to the group conversation.
+- Each group member can participate in the conversation.
+- Messages include timestamps.
+- Users can react to messages.
+- Users can reply to specific messages.
+- Users can delete messages.
+- Group conversations are end-to-end encrypted.
+
+🌍 Message Translation
+
+- Users can translate messages directly inside the group conversation.
+- The translation feature allows users speaking different languages to communicate more easily.
+- A message can be translated without leaving the conversation.
+- The translated content is displayed alongside the original message.
+
+🔄 Change Translation Language
+
+- Users can select their preferred translation language.
+- The translation language can be changed directly from the translation interface.
+- Users can switch between different available languages according to their needs.
+- After changing the selected language, messages can be translated into the newly selected language.
+
+🔁 Demonstration Flow
+
+Create Group → Enter Group Name → Select Members → Create Group → Open Group Chat → Send Message → Translate Message → Change Translation Language → Translate Again
+
+This workflow demonstrates Tether's group communication capabilities and its built-in multilingual communication system.
