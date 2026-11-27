@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dash_chat_3/dash_chat_3.dart';
 import 'package:fire_course/auth/auth_service.dart';
+import 'package:fire_course/chat/presence_service.dart';
 import 'package:fire_course/utils/encryption_service.dart';
 
 class ChatService {
@@ -41,35 +42,19 @@ class ChatService {
     _writeNotificationMetadata(chatId, message);
   }
 
-  /// Update typing status in a chat
+  /// Update typing status in a chat (using RTDB for instant updates)
   Future<void> setTypingStatus(String chatId, String uid, bool isTyping) async {
-    try {
-      await _firestore.collection('chats').doc(chatId).set({
-        'typing': {
-          uid: isTyping,
-        }
-      }, SetOptions(merge: true));
-    } catch (e) {
-      print("Error setting typing status: $e");
-    }
+    await PresenceService.instance.setTypingStatus(chatId, uid, isTyping);
   }
 
-  /// Listen for chat metadata (like typing status)
+  /// Listen for chat metadata (like typing status via RTDB)
   Stream<Map<String, dynamic>> getChatMetadata(String chatId) {
-    return _firestore
-        .collection('chats')
-        .doc(chatId)
-        .snapshots()
-        .map((snapshot) => snapshot.data() ?? {});
+    return PresenceService.instance.getChatMetadata(chatId);
   }
 
-  /// Listen for user presence status
+  /// Listen for user presence status (via RTDB)
   Stream<Map<String, dynamic>> getUserPresence(String uid) {
-    return _firestore
-        .collection('users')
-        .doc(uid)
-        .snapshots()
-        .map((snapshot) => snapshot.data() ?? {});
+    return PresenceService.instance.getUserPresence(uid);
   }
 
   /// Writes notification metadata to the recipient's personal collection

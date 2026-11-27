@@ -7,6 +7,8 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../chat/presence_service.dart';
+
 class AuthService {
   AuthService._internal();
   static final AuthService instance = AuthService._internal();
@@ -280,15 +282,18 @@ class AuthService {
 
   Future<void> signOut() async {
     await updatePresence(false);
+    PresenceService.instance.dispose();
     _profile = null;
     await setProfileComplete(false);
     await _auth.signOut();
   }
 
-  /// Update user presence status in Firestore
+  /// Update user presence status in RTDB (and Firestore as fallback)
   Future<void> updatePresence(bool isOnline) async {
     final user = currentUser;
     if (user == null) return;
+
+    await PresenceService.instance.setPresence(user.uid, isOnline);
 
     try {
       await _firestore.collection('users').doc(user.uid).update({
@@ -296,7 +301,7 @@ class AuthService {
         'lastSeen': FieldValue.serverTimestamp(),
       });
     } catch (e) {
-      print("Error updating presence: $e");
+      // Ignored if Firestore rules fail or offline
     }
   }
 

@@ -54,6 +54,7 @@ class DefaultFirebaseOptions {
     authDomain: 'fire-course-2da42.firebaseapp.com',
     storageBucket: 'fire-course-2da42.firebasestorage.app',
     measurementId: 'G-K06VY8R5DD',
+    databaseURL: 'https://console.firebase.google.com/project/fire-course-2da42/database/fire-course-2da42-default-rtdb/data/~2F'
   );
 
   static const FirebaseOptions android = FirebaseOptions(
@@ -62,6 +63,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '914968376513',
     projectId: 'fire-course-2da42',
     storageBucket: 'fire-course-2da42.firebasestorage.app',
+    databaseURL: 'https://console.firebase.google.com/project/fire-course-2da42/database/fire-course-2da42-default-rtdb/data/~2F'
   );
 
   static const FirebaseOptions windows = FirebaseOptions(
@@ -72,5 +74,6 @@ class DefaultFirebaseOptions {
     authDomain: 'fire-course-2da42.firebaseapp.com',
     storageBucket: 'fire-course-2da42.firebasestorage.app',
     measurementId: 'G-5232W4V23J',
+    databaseURL: 'https://console.firebase.google.com/project/fire-course-2da42/database/fire-course-2da42-default-rtdb/data/~2F'
   );
 }

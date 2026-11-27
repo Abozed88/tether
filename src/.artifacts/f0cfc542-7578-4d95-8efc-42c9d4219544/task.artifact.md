@@ -1,0 +1,11 @@
+- [x] Update `GeminiService` to support interaction IDs
+    - [x] Update `TetherAI` signature and return type
+    - [x] Update `_executeAIWithRetry` to handle `previous_interaction_id`
+    - [x] Parse `interaction_id` from API response
+- [x] Update `ChatView` to manage chat history via interaction IDs
+    - [x] Add `_lastInteractionId` state variable
+    - [x] Update `_handleAIResponse` to pass and store interaction IDs
+    - [x] Remove redundant `chatHistory` logic
+- [x] Verification
+    - [x] Verify code compiles
+    - [x] Check API payload structure

@@ -30,6 +30,7 @@ class _ChatViewState extends State<ChatView> {
   bool _enableTranslate = false;
   
   final GeminiService _geminiService = GeminiService();
+  String? _lastInteractionId;
   final Map<String, String> _translations = {};
   final Set<String> _translatingIds = {};
   String? _currentlyTranslatingId;
@@ -281,7 +282,9 @@ class _ChatViewState extends State<ChatView> {
     }
     
     try {
-      final aiResponseText = await _geminiService.TetherAI(userText);
+      final response = await _geminiService.TetherAI(userText, previousInteractionId: _lastInteractionId);
+      final aiResponseText = response['text'] ?? "Sorry, I encountered an error.";
+      _lastInteractionId = response['interactionId'];
       
       final aiMessage = ChatMessage(
         text: aiResponseText,
@@ -750,7 +753,9 @@ class _ChatViewState extends State<ChatView> {
                       ),
                       child: IconButton(
                         icon: const Icon(Icons.send, color: Colors.white, size: 24),
-                        onPressed: send,
+                        onPressed: (){
+                          send;
+                        },
                       ),
                     ),
                   ),

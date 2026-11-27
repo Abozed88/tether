@@ -5,20 +5,20 @@ import 'package:fire_course/utils/secrets.dart';
 
 class GeminiService {
 
-  Future<String> TetherAI (String text) async{
+  Future<Map<String, String?>> TetherAI (String text, {String? previousInteractionId}) async{
     print("GeminiService: Starting Tether AI for: ${text.substring(0,text.length)}...");
     try {
-      return await _executeAIWithRetry(text,);
+      return await _executeAIWithRetry(text, previousInteractionId: previousInteractionId);
     } catch (e) {
       print("GeminiService: Final error: $e");
-      return "Error: ${e.toString()}, try again please!";
+      return {"text": "Error: ${e.toString()}, try again please!", "interactionId": null};
     }
   }
 
-  Future<String> _executeAIWithRetry(String text,{int attempts = 0}) async {
+  Future<Map<String, String?>> _executeAIWithRetry(String text, {String? previousInteractionId, int attempts = 0}) async {
     if (attempts > 3) {
       print("GeminiService: Max retries reached for: $text");
-      return "Failed after multiple retries";
+      return {"text": "Failed after multiple retries", "interactionId": null};
     }
 
     try {
@@ -70,19 +70,21 @@ class GeminiService {
     - Settings: Open the side drawer to change your 'Native Language' or 'Sign Out'.
     - Coming Soon: Features like sending files, images, videos, and making voice or video calls are currently in development and will be available soon.
           """,
-          "input": text
+          "input": text,
+          if (previousInteractionId != null) "previous_interaction_id": previousInteractionId,
         }),
       ).timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         final jsonData = convert.jsonDecode(response.body);
+        final interactionId = jsonData['id'] as String?;
         final steps = jsonData['steps'];
         if (steps != null && steps.isNotEmpty) {
           final result = steps[1]['content'][0]['text'];
           print("GeminiService: Success!");
-          return result;
+          return {"text": result, "interactionId": interactionId};
         }
-        return "Tether AI failed: Unexpected format";
+        return {"text": "Tether AI failed: Unexpected format", "interactionId": interactionId};
       } else if (response.statusCode == 429) {
         double waitSeconds = 2.0 * (attempts + 1);
         try {
@@ -97,14 +99,14 @@ class GeminiService {
 
         print("GeminiService: Rate limited (429). Retrying in ${waitSeconds}s (Attempt ${attempts + 1})...");
         await Future.delayed(Duration(milliseconds: (waitSeconds * 1000).toInt()));
-        return _executeAIWithRetry(text, attempts: attempts + 1);
+        return _executeAIWithRetry(text, previousInteractionId: previousInteractionId, attempts: attempts + 1);
       } else {
         print("GeminiService: HTTP ${response.statusCode} - ${response.reasonPhrase}");
-        return "Error ${response.statusCode}: ${response.reasonPhrase}";
+        return {"text": "Error ${response.statusCode}: ${response.reasonPhrase}", "interactionId": null};
       }
     } on TimeoutException {
       print("GeminiService: Request timed out. Retrying...");
-      return _executeAIWithRetry(text, attempts: attempts + 1);
+      return _executeAIWithRetry(text, previousInteractionId: previousInteractionId, attempts: attempts + 1);
     } catch (e) {
       print("GeminiService: Exception during request: $e");
       rethrow;

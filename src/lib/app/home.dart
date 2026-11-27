@@ -5,6 +5,7 @@ import 'package:fire_course/app/find_chat_view.dart';
 import 'package:fire_course/app/profile_page_view.dart';
 import 'package:fire_course/app/recents_page_view.dart';
 import 'package:fire_course/chat/chat_view.dart';
+import 'package:fire_course/chat/presence_service.dart';
 import 'package:fire_course/theme/theme.dart';
 import 'package:flutter/material.dart';
 
@@ -47,6 +48,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           _selectedLanguage = _profile?['native_language'] ?? 'English';
         });
       }
+      // Configure presence with RTDB automatic disconnect handler
+      PresenceService.instance.configurePresence(user.uid);
       // Set online status when app starts
       AuthService.instance.updatePresence(true);
     }
